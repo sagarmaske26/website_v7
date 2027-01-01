@@ -4,16 +4,19 @@
 <meta charset="utf-8">
 <title>Research, Sagar Hemant Maske</title>
 <meta name="description" content="Research page of a climate researcher's personal website, on the same sheet of old parchment as the front page. It lists Precipitation Whiplash over India, MAITRI, two individual modelling projects (a WRF heatwave study and an ICON aquaplanet study) and a master’s thesis on predicting local heatwaves, with the people involved and GitHub links, and a few points on MAITRI, a tool that tracks the weather systems behind extreme events over India. Behind the text, a cyclone drawn in ink and watercolour spins up and fades in a loop. At the foot, a small ink wizard flies past on a broom.">
+<script>(() => { const page = '40fd3899'; if (location.pathname.endsWith('/index.html')) history.replaceState(history.state, '', './' + location.search + location.hash);
+const check = () => fetch(location.pathname, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => { const now = (/const page = '(\w+)'/.exec(t) || [])[1]; if (now && now !== page && sessionStorage.getItem('page') !== now) { sessionStorage.setItem('page', now); location.reload(); } }).catch(() => {});
+check(); addEventListener('pageshow', e => { if (e.persisted) check(); }); })()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preload" href="fonts/im-fell-english-sc-latin-400-normal.woff2?v=40ad29f9" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=426ff0a8">
+<link rel="stylesheet" href="style.css?v=1d4d72ae">
 <link rel="preload" href="art/blue.webp?v=7f0e1a62" as="fetch" crossorigin>
 <link rel="preload" href="art/ochre.webp?v=7f0e1a62" as="fetch" crossorigin>
 <script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"nav a, a.post"},"eagerness":"moderate"}]}</script>
 </head>
 <body class="blank page">
 <nav aria-label="Main">
-  <a href="index.html">Home</a>
+  <a href="./">Home</a>
   <a aria-current="page"><span>Research</span></a>
   <a href="cv.html">CV</a>
   <a href="contact.html">Contact</a>
