@@ -323,13 +323,13 @@ function soften() {
 }
 
 function draw() { if (!W) return; flat(c); c.globalAlpha = 1; c.clearRect(0, 0, W, H); ({ cyclone, waterspout, monsoon })[kind](); }
-let seen = true, last = 0, due = 0, frames = 0;
+let seen = true, last = 0, due = 0, frames = 0, beat = 0;              // drawn 15 times a second, on the same clock as the small animations
 const again = globalThis.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
 function tick(t) {
-  again(tick); if (!seen) { last = t; return; } if (t < due - 4) return;
+  again(tick); if (!seen) { last = t; return; } const now = Math.floor((performance.timeOrigin + t) / 66.68); if (now === beat || t < due) return; beat = now;
   const dt = Math.min(.12, (t - last) / 1000); last = t; clock += dt; spin -= dt * mix(.1, .5, ss(0, .5, g)) * (1 - .5 * ss(.75, 1, g));
   if (g < 1) g = Math.min(1, g + dt / LIFE); else { e += dt / REST; if (e >= 1) { e = 0; g = 0; } }
-  const began = performance.now(); draw(); due = t + Math.max(42, (performance.now() - began) * 1.6);   // 24 drawings a second, and leave the page some room
+  const began = performance.now(); draw(); if (!inWorker) due = t + (performance.now() - began) * 1.6;   // leave the page some room
   frames++;
 }
 size(w0, h0, d0); if (!calm) again(tick);
