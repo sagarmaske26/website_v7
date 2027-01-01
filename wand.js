@@ -2,9 +2,11 @@
 {
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
 const wand = document.createElement('div'); wand.id = 'wand'; wand.setAttribute('aria-hidden', 'true');
+// The wand is as big as a normal mouse arrow. To change that, change SIZE (and nothing else).
+const SIZE = 24, TIP = SIZE * 4 / 150;
 // The tip is at 4,4 in the drawing, and that is the point that clicks.
-wand.innerHTML = `<svg viewBox="0 0 150 150" width="78" height="78" style="overflow:visible;transform-origin:55.3px 59.1px">
-<g transform="translate(4 4) rotate(47)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+wand.innerHTML = `<svg viewBox="0 0 150 150" width="${SIZE}" height="${SIZE}" style="display:block;overflow:visible;transform-origin:70.9% 75.8%">
+<g transform="translate(4 4) rotate(47) scale(1 1.9)" stroke-linejoin="round" stroke-linecap="round" fill="none">
 <path d="M0.0 -0.7L4.0 -1.0L8.0 -1.0L12.0 -0.9L16.0 -0.6L20.0 -0.4L24.0 -0.4L28.0 -0.7L32.0 -1.1L36.0 -1.5L40.0 -1.8L44.0 -1.9L48.0 -2.1L52.0 -2.2L56.0 -2.5L60.0 -2.9L64.0 -3.1L68.0 -3.2L72.0 -3.1L76.0 -2.8L80.0 -2.6L84.0 -2.4L88.0 -2.4L92.0 -2.5L96.0 -2.5L100.0 -2.4L104.0 -2.3L108.0 -2.3L112.0 -3.3L112.0 4.5L108.0 3.7L104.0 3.8L100.0 3.8L96.0 3.7L92.0 3.3L88.0 2.9L84.0 2.4L80.0 2.1L76.0 2.0L72.0 1.9L68.0 1.8L64.0 1.6L60.0 1.4L56.0 1.2L52.0 1.2L48.0 1.4L44.0 1.7L40.0 2.0L36.0 2.1L32.0 2.1L28.0 2.0L24.0 1.8L20.0 1.6L16.0 1.5L12.0 1.4L8.0 1.3L4.0 1.0L0.0 0.7Z" fill="#3a2018" stroke="#1a0d08" stroke-width="1.1"/>
 <path d="M10.0 -0.3L16.0 0.0L22.0 0.2L28.0 0.1L34.0 -0.3L40.0 -0.6L46.0 -0.9L52.0 -1.2L58.0 -1.5L64.0 -1.7L70.0 -1.7L76.0 -1.4L82.0 -1.0L88.0 -0.8L94.0 -0.7L100.0 -0.6L106.0 -0.5" stroke="#8a5a40" stroke-width="1"/>
 <path d="M112.0 -3.3L114.5 -3.8L117.0 -3.9L119.5 -3.6L122.0 -3.7L124.5 -4.1L127.0 -4.6L129.5 -4.6L132.0 -4.2L134.5 -4.1L137.0 -4.5L139.5 -5.0L142.0 -5.0L144.5 -4.7L147.0 -4.6L149.5 -5.0L152.0 -5.5L154.5 -5.5L157.0 -5.2L159.5 -5.1L162.0 -5.5L164.5 -6.0L167.0 -6.0L169.5 -5.7L172.0 -5.7L174.0 -4.0L174.6 0.0L174.0 4.0L172.0 5.7L169.5 5.7L167.0 6.0L164.5 6.0L162.0 5.5L159.5 5.1L157.0 5.2L154.5 5.5L152.0 5.5L149.5 5.0L147.0 4.6L144.5 4.7L142.0 5.0L139.5 5.0L137.0 4.5L134.5 4.1L132.0 4.2L129.5 4.5L127.0 4.6L124.5 4.2L122.0 3.9L119.5 4.0L117.0 4.5L114.5 4.8L112.0 4.5Z" fill="#2c1711" stroke="#1a0d08" stroke-width="1.2"/>
@@ -30,7 +32,7 @@ function pose(t) {
     return (2 * k ** 3 - 3 * k * k + 1) * b[j] + (k ** 3 - 2 * k * k + k) * m0 + (3 * k * k - 2 * k ** 3) * d[j] + (k ** 3 - k * k) * m1;
   });
 }
-const put = (turn = 0) => { wand.style.transform = `translate(${x - 2.1}px,${y - 2.1}px) rotate(${turn}deg)`; };
+const put = (turn = 0) => { wand.style.transform = `translate(${x - TIP}px,${y - TIP}px) rotate(${turn}deg)`; };
 
 function spark(px, py, n = 11) {
   for (let i = 0; i < n; i++) {
@@ -61,7 +63,7 @@ const run = () => { if (!going) { going = true; requestAnimationFrame(loop); } }
 
 const swing = Array.from({ length: 61 }, (_, i) => pose(i / 60));
 function swish() {
-  const turns = swing.map(p => ({ transform: `translate(${p[0]}px,${p[1]}px) rotate(${p[2]}deg)` }));
+  const turns = swing.map(p => ({ transform: `translate(${p[0] * .5}px,${p[1] * .5}px) rotate(${p[2]}deg)` }));
   pic.getAnimations().forEach(a => a.cancel()); pic.animate(turns, { duration: LEN, easing: 'linear' });
 }
 addEventListener('pointermove', e => {

@@ -193,7 +193,7 @@ footer mark{text-decoration-color:#ffb38f}
 
 /* wand */
 .wand,.wand *{cursor:none!important}
-#wand{position:fixed;left:0;top:0;width:78px;height:78px;transform-origin:2.1px 2.1px;pointer-events:none;z-index:50;opacity:0;transition:opacity .25s}
+#wand{position:fixed;left:0;top:0;transform-origin:.7px .7px;pointer-events:none;z-index:50;opacity:0;transition:opacity .25s}
 #wand.on{opacity:1}
 #magic{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:49}
 
