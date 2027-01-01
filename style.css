@@ -1,12 +1,12 @@
-@font-face{font-family:Fell;src:url(fonts/im-fell-english-sc-latin-400-normal.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Garamond;font-weight:500;src:url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Garamond;font-weight:700;src:url(fonts/cormorant-garamond-latin-700-normal.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Hand;src:url(fonts/la-belle-aurore-latin-400-normal.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Didot;src:url(fonts/gfs-didot-greek-400-normal.woff2) format("woff2");unicode-range:U+0370-03FF;font-display:swap}
+@font-face{font-family:Fell;src:url(fonts/im-fell-english-sc-latin-400-normal.woff2?v=40ad29f9) format("woff2");font-display:swap}
+@font-face{font-family:Garamond;font-weight:500;src:url(fonts/cormorant-garamond-latin-500-normal.woff2?v=29861a91) format("woff2");font-display:swap}
+@font-face{font-family:Garamond;font-weight:700;src:url(fonts/cormorant-garamond-latin-700-normal.woff2?v=a89a36da) format("woff2");font-display:swap}
+@font-face{font-family:Hand;src:url(fonts/la-belle-aurore-latin-400-normal.woff2?v=aaf85278) format("woff2");font-display:swap}
+@font-face{font-family:Didot;src:url(fonts/gfs-didot-greek-400-normal.woff2?v=aba539ee) format("woff2");unicode-range:U+0370-03FF;font-display:swap}
 :root{--ink:#2a1c14;--soft:#5a4130;--red:#b3261e;--paper:#e5cfaa}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:24px;background:var(--paper)}
-body{margin:0;color-scheme:light;color:var(--ink);background:var(--paper) url(art/paper.webp) 50% 0/1000px;font:500 21px/1.45 Garamond,"EB Garamond",Georgia,serif;overflow-x:clip}
+body{margin:0;color-scheme:light;color:var(--ink);background:var(--paper) url(art/paper.webp?v=d831ff68) 50% 0/1000px;font:500 21px/1.45 Garamond,"EB Garamond",Georgia,serif;overflow-x:clip}
 /* darker, handled edges of the sheet */
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 min(16vw,190px) rgba(104,60,20,.36)}
 h1,h2,dd{font-family:Fell,Garamond,Georgia,serif;font-weight:400}
@@ -176,7 +176,7 @@ footer mark{text-decoration-color:#ffb38f}
 .blank:not(.page) .tale{position:absolute;z-index:4;left:50%;bottom:10px;translate:-50% 0;width:100%;height:clamp(130px,19vh,170px)}
 /* on the other pages the small animation stays at the foot of the window, and the text slides away under the paper there */
 .page{--strip:clamp(110px,17vh,165px)}.page .foot{position:fixed;z-index:3;left:0;right:0;bottom:0}html{overflow-x:clip}.page{position:relative}.page .foot .tale{position:relative;height:var(--strip)}
-.page .foot::before{content:"";pointer-events:none;position:absolute;inset:-56px 0 0;background:var(--paper) url(art/paper.webp) 50% 100%/1000px;-webkit-mask:linear-gradient(transparent,#000 64px);mask:linear-gradient(transparent,#000 64px)}
+.page .foot::before{content:"";pointer-events:none;position:absolute;inset:-56px 0 0;background:var(--paper) url(art/paper.webp?v=d831ff68) 50% 100%/1000px;-webkit-mask:linear-gradient(transparent,#000 64px);mask:linear-gradient(transparent,#000 64px)}
 .page:has(.foot) main:not(:has(.sheet)){padding-bottom:calc(var(--strip) + 56px)}html:has(.page .foot){scroll-padding-bottom:200px}
 @media(max-width:900px){.blank:not(.page) .tale{bottom:58px;height:118px}.tale{height:140px}}
 
