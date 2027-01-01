@@ -272,3 +272,5 @@ html,html *{cursor:var(--wand)!important}.wand,.wand *{cursor:none!important}
 .proj::details-content{height:0;overflow:clip;transition:height .35s ease,content-visibility .35s allow-discrete}.proj[open]::details-content{height:auto}
 @media(max-width:640px){.proj>div{padding-left:0}.proj summary{padding-left:34px}.page .proj h2:has(.place),.page main .proj h2.long{font-size:21px}.item .hub{top:10px}.item>.note{margin-left:34px;font-size:20px}}
 @media(prefers-reduced-motion:reduce){.proj::details-content{transition:none}.item>.note{animation:none!important}}
+/* the two models, on the same brushed wash as the current tab */
+.page .hl{color:inherit;background:linear-gradient(100deg,#d98a3a66,#d98a3ab3 18%,#dc9748a6 70%,#d98a3a59);border:0;border-radius:10px 4px 12px 5px/6px 11px 5px 10px;padding:0 .22em .04em;margin:0 -.06em;text-decoration:none}
