@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Research, Sagar Hemant Maske</title>
+<meta name="description" content="Research page of a climate researcher's personal website, on the same sheet of old parchment as the front page. It lists Precipitation Whiplash over India, MAITRI, two individual modelling projects (a WRF heatwave study and an ICON aquaplanet study) and a master’s thesis on predicting local heatwaves, with the people involved and GitHub links, and a few points on MAITRI, a tool that tracks the weather systems behind extreme events over India. Behind the text, a cyclone drawn in ink and watercolour spins up and fades in a loop. At the foot, a small ink wizard flies past on a broom.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="fonts/im-fell-english-sc-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="blank page">
+<nav aria-label="Main">
+  <a href="index.html">Home</a>
+  <a aria-current="page"><span>Research</span></a>
+  <a href="cv.html">CV</a>
+  <a href="contact.html">Contact</a>
+</nav>
+<main>
+  <h1 class="unseen">Research</h1>
+  <section>
+    <h2><span class="one">Precipitation Whiplash over India</span> <span class="place">IIT&nbsp;Bombay</span></h2>
+    <p class="with">With Prof.&nbsp;Akshaya&nbsp;Nikumbh and Prof.&nbsp;Vishal&nbsp;Dixit</p>
+    <ul class="doing">
+      <li>Studying how India’s rainfall flips quickly from very dry to very wet, and from wet to dry, using 125 years of IMD rainfall data (1901–2025) on a 0.25° grid</li>
+      <li>Examining how often these events happen, how long they last and when in the season they come, in each of India’s homogeneous rainfall regions, and how this has changed over time</li>
+      <li>Rebuilt the monsoon intraseasonal oscillation (MISO) index with extended EOF analysis, following Suhas et al. (2013), and found that whiplash frequency varies across its eight phases</li>
+      <li>Using ERA5 composites to see how winds and moisture transport change during dry-to-wet and wet-to-dry transitions</li>
+      <li>Processing decades of climate data in Python on IIT Bombay’s HPC cluster</li>
+    </ul>
+    <p class="ask"><button type="button" class="shy" aria-expanded="false">View on GitHub</button> <span class="note" role="status"></span></p>
+  </section>
+  <section>
+    <h2><a href="https://github.com/sagarmaske26/MAITRI">MAITRI</a> <span class="place">IIT&nbsp;Bombay</span></h2>
+    <p class="with">With Prof.&nbsp;Akshaya&nbsp;Nikumbh and Prof.&nbsp;Vishal&nbsp;Dixit</p>
+    <ul class="doing">
+      <li>Building a Python tool that tracks the weather systems behind extreme events over India</li>
+      <li>Adding what an existing tracker, MOAAP, misses for the Indian monsoon: low-pressure systems, mid-tropospheric cyclones, and wet and dry spells</li>
+      <li>Running it on ERA5 data and checking each part against published records</li>
+    </ul>
+    <p><a href="https://github.com/sagarmaske26/MAITRI" aria-label="MAITRI on GitHub">View on GitHub</a></p>
+  </section>
+  <section>
+    <h2 class="long"><a href="https://github.com/sagarmaske26/wrf-heatwave-soil">Dry Soil, Hotter Heatwave: A WRF Sensitivity Study</a></h2>
+    <p class="with">Individual project</p>
+    <ul class="doing">
+      <li>Ran three 10-day WRF simulations of the July 2022 European heatwave at 15&nbsp;km on an HPC cluster, changing only the starting soil moisture</li>
+      <li>With 20% drier soil, Western Europe’s average daily maximum temperature rose by 0.70&nbsp;°C; with 20% wetter soil, it fell by 0.72&nbsp;°C</li>
+      <li>Drier soil evaporates less water, so more of the sun’s energy heats the air</li>
+    </ul>
+    <figure class="result"><img class="pad" src="art/soil-maps.webp" width="671" height="281" loading="lazy" alt="Two maps of Europe showing the change in average daily maximum temperature. With drier soil most of the land is warmer, and with wetter soil it is cooler, by up to about 1 to 2 degrees."><figcaption>Change in average daily maximum temperature (°C), 13 to 21 July 2022</figcaption></figure>
+    <p><a href="https://github.com/sagarmaske26/wrf-heatwave-soil" aria-label="WRF heatwave project on GitHub">View on GitHub</a></p>
+  </section>
+  <section>
+    <h2 class="long"><a href="https://github.com/sagarmaske26/icon-warmer-ocean">Warmer Ocean, More Rain? An ICON Aquaplanet Study</a></h2>
+    <p class="with">Individual project</p>
+    <ul class="doing">
+      <li>Built the ICON model from source on an HPC cluster and tested it with a standard idealised storm case</li>
+      <li>Ran two 180-day global simulations of a planet covered only by ocean, one with the ocean 4&nbsp;°C warmer</li>
+      <li>Found 44% more water vapour but only 16% more rain, because the atmosphere can lose the heat that rain releases only slowly</li>
+    </ul>
+    <figure class="result"><picture><source media="(prefers-reduced-motion: reduce)" srcset="art/rain-globes-still.webp"><img src="art/rain-globes.webp" width="560" height="302" loading="lazy" alt="Two turning ocean planets with moving bands of rain. The one with the warmer ocean has more patches of very heavy rain near the equator."></picture><figcaption>Ten days of rain on both planets: white is rain, orange is very heavy rain</figcaption></figure>
+    <p><a href="https://github.com/sagarmaske26/icon-warmer-ocean" aria-label="ICON aquaplanet project on GitHub">View on GitHub</a></p>
+  </section>
+  <section>
+    <h2 class="long">Understanding and Predicting Local Heatwaves by Tropical Intraseasonal Oscillation <span class="place">IIT&nbsp;Bhubaneswar</span></h2>
+    <p class="with">M.Tech. thesis, with Dr.&nbsp;Kiranmayi&nbsp;Landu</p>
+    <ul class="doing">
+      <li>Studied how tropical intraseasonal oscillations influence local heatwaves in five Indian cities, using over 40 years of station observations, gridded data and model output</li>
+      <li>Tested regression, decision trees, random forests and multilayer perceptrons for predicting local heatwaves</li>
+      <li>The multilayer perceptron reached 84% precision and 75% accuracy</li>
+    </ul>
+  </section>
+</main>
+<canvas id="weather" data-kind="cyclone" role="img" aria-label="Ink and watercolour drawing of a cyclone seen from above. Clouds gather and turn anticlockwise, an eye opens in the middle, then the storm fades and another begins."></canvas>
+<div class="foot"><canvas class="tale" data-tale="broom" role="img" aria-label="Small ink animation of a young wizard on a broom chasing a little winged golden ball."></canvas></div>
+<script src="weather.js"></script>
+<script src="tales.js"></script>
+<script src="wand.js"></script>
+</body>
+</html>
