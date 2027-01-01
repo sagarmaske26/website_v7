@@ -1,22 +1,22 @@
 // The weather on the inner pages, in the same ink and watercolour as the homepage cloud.
-// <canvas id="weather" data-kind="cyclone">, "waterspout" or "monsoon". Each one forms, lives and fades, without end.
+// <canvas id="weather" data-kind="cyclone">, "waterspout" or "globe". The storm turns without end, the waterspout forms, lives and fades, and the globe is still.
 {
 const inWorker = typeof document === 'undefined';
 function sketch(canvas, calm, kind, blue, ochre, w0, h0, d0) {
 const c = canvas.getContext('2d'), TAU = Math.PI * 2, INK = '#2a1c14';
-const LIFE = { cyclone: 26, waterspout: 20, monsoon: 32 }[kind], REST = 2.5;              // seconds from first cloud to last, and the pause before the next
+const LIFE = { cyclone: 26, waterspout: 20, globe: 1 }[kind], REST = 2.5;              // seconds from first cloud to last, and the pause before the next
 const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 const hash = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 const layer = inWorker ? new OffscreenCanvas(1, 1) : document.createElement('canvas'), L = layer.getContext('2d');
 // g is the age of the storm, 0 to 1. e runs from 0 to 1 in the pause.
-let g = calm ? .55 : .12, e = 0, clock = 0, spin = 0, W = 0, H = 0, D = 1, S = 1, X = 0, Y = 0, sea = 0, long = 0;
+let g = calm ? .55 : kind === 'waterspout' ? .36 : .12, e = 0, clock = 0, spin = 0, W = 0, H = 0, D = 1, S = 1, X = 0, Y = 0, sea = 0, long = 0;
 
 function size(w, h, d) {
   W = w; H = h; if (!W) return; D = Math.min(1.5, d || 1, Math.sqrt(2e6 / (W * H)));
   for (const k of [canvas, layer]) { k.width = W * D; k.height = H * D; }
   const beside = W >= 1000;                                          // towards the right, or in the middle on a small screen; the text lies over it
-  if (kind === 'cyclone') { S = (beside ? Math.min(W * .28, H * .47) : Math.min(W * .68, H * .42)) / 300; X = W * (beside ? .69 : .54); Y = H * .53; }
-  else if (kind === 'monsoon') { const half = W >= 640; S = (half ? Math.min(H * .36, W * .31) : Math.min(W * .48, H * .4)) / 408; X = W * (half ? .66 : .5); Y = H * (half ? .445 : .52); if (!coast) survey(); chart(); }
+  if (kind === 'cyclone') { S = (beside ? Math.min(W * .28, H * .47) : Math.min(W * .68, H * .42)) / 300; X = W * (beside ? .69 : .54); Y = H * .53; brew(); }
+  else if (kind === 'globe') { const half = W >= 640; S = (half ? Math.min(H * .36, W * .31) : Math.min(W * .48, H * .4)) / 408; X = W * (half ? .66 : .5); Y = H * (half ? .445 : .52); if (!coast) survey(); chart(); }
   else { X = W * (beside ? .72 : .58); sea = H * .8; Y = H * .25; S = Math.min((sea - Y) / 430, W / (beside ? 600 : 470)); long = (sea - Y) / S; }
   draw();
 }
@@ -55,37 +55,35 @@ const bands = [];
 for (let b = 0; b < 4; b++) for (let i = 0, n = b % 2 ? 38 : 52; i < n; i++) { const t = i / (n - 1), id = b * 60 + i; bands.push({ t: t * (b % 2 ? .76 : 1), a: b * TAU / 4 + (hash(id) - .5) * .1, r: (1 - t * .5) * (.62 + .5 * hash(id + 9)), id, side: (hash(id + 5) * 2 - 1) * (1.5 - t * .6) }); }
 for (let i = 0; i < 15; i++) bands.push({ ring: .235, a: i * TAU / 15, r: 1.02 + .25 * hash(i + 300), id: 300 + i });
 for (let i = 0; i < 11; i++) bands.push({ ring: .15, a: i * TAU / 11 + .2, r: .84 + .2 * hash(i + 740), id: 740 + i });
-function cyclone() {
-  const grow = ss(-.05, .5, g), fade = ss(.76, 1, g), eye = ss(.36, .54, g) * (1 - ss(.74, .86, g)), here = (1 - ss(.9, 1, g)) * ss(0, .1, g);
-  const dx = mix(26, -22, g), dy = mix(18, -16, g), R = 300 * mix(.5, 1, grow);
-  flat(c);
-  if (ochre) { c.globalAlpha = .34; c.drawImage(ochre, X - 250 * S, Y - 420 * S, 720 * S, 560 * S); }
-  if (blue) { c.globalAlpha = .62; c.drawImage(blue, X - 315 * S, Y - 300 * S, 720 * S, 640 * S); } c.globalAlpha = 1;
-  place(c);
-  for (let i = 0; i < 90; i++) {                                     // the sea round it, as on an old chart
-    const a = i * 2.39996, r = 120 + 290 * Math.sqrt(i / 90), x = r * 1.06 * Math.cos(a), y = r * .98 * Math.sin(a);
-    if (X + (x + 20) * S > W || Y + y * S > H - 12) continue;
-    wave(x, y, 11 + 5 * hash(i), 3.6 + 2 * grow * (1 - fade), 900 + i, .62 * ss(430, 330, r) + .12);
-  }
-  L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; flat(L); L.clearRect(0, 0, W, H); place(L); L.translate(dx, dy); L.rotate(spin);
+// It is full grown from the first moment and turns without end. The sea's paint and the storm are each drawn once, on sheets of their own;
+// after that the storm's sheet is only turned, which is light enough to stay smooth.
+const sheet = () => inWorker ? new OffscreenCanvas(1, 1) : document.createElement('canvas'); let paint = null, storm = null; const HALF = 372, R = 300;
+function brew() {
+  paint = paint || sheet(); paint.width = canvas.width; paint.height = canvas.height; const k = paint.getContext('2d'); flat(k);
+  if (ochre) { k.globalAlpha = .34; k.drawImage(ochre, X - 250 * S, Y - 420 * S, 720 * S, 560 * S); } if (blue) { k.globalAlpha = .62; k.drawImage(blue, X - 315 * S, Y - 300 * S, 720 * S, 640 * S); }
+  storm = storm || sheet(); storm.width = storm.height = Math.ceil(2 * HALF * S * D); const L = storm.getContext('2d'); L.setTransform(D * S, 0, 0, D * S, storm.width / 2, storm.width / 2);
   const all = bands.map(p => {
-    const loose = 1 - grow, r = p.ring ? R * p.ring : R * (.27 + .73 * p.t), wrap = p.ring ? 0 : mix(2.2, 3.7, grow) * p.t ** .8;
-    const a = p.a + wrap + loose * ((hash((p.id / 7 | 0) + 30) - .5) * 1 + (hash(p.id + 30) - .5) * .16), q = r + (p.side || 0) * 15 + loose * (hash((p.id / 7 | 0) + 60) - .5) * 90;
-    const born = ss(hash((p.id / 7 | 0) + 90) * .2, hash((p.id / 7 | 0) + 90) * .2 + .2, g), gone = ss(.74 + .16 * (1 - (p.t || 0)) , .84 + .16 * (1 - (p.t || 0)), g);
-    return { x: q * Math.cos(a), y: q * Math.sin(a), q, a, r: 27 * mix(.72, 1, grow) * p.r * born * (1 - gone), shade: p.ring ? .06 + .1 * hash(p.id) : .1 + .5 * (1 - p.t) * hash(p.id + 3) + .18 * fade, id: p.id };
+    const r = p.ring ? R * p.ring : R * (.27 + .73 * p.t), a = p.a + (p.ring ? 0 : 3.7 * p.t ** .8), q = r + (p.side || 0) * 15;
+    return { x: q * Math.cos(a), y: q * Math.sin(a), q, a, r: 27 * p.r, shade: p.ring ? .06 + .1 * hash(p.id) : .1 + .5 * (1 - p.t) * hash(p.id + 3), id: p.id };
   }).sort((m, n) => n.q - m.q);
   for (const p of all) puff(L, p.x, p.y, p.r, p.a, p.shade, p.id, 1.5);
   for (let i = 0; i < 9; i++) {                                      // fine lines drawn in towards the eye
     const p = []; for (let j = 0; j <= 9; j++) { const t = j / 9, r = R * mix(.1, .3 + .1 * hash(i), t), a = i * TAU / 9 + t * 1.25; p.push([r * Math.cos(a), r * Math.sin(a)]); }
-    pen(L, p, 1.5, { id: 800 + i, wob: .3, a: .5 * eye });
+    pen(L, p, 1.5, { id: 800 + i, wob: .3, a: .5 });
   }
-  if (eye > .02) {
-    const r = 25 * eye; L.fillStyle = '#2f6078'; L.beginPath(); for (let i = 0; i <= 22; i++) { const a = i / 22 * TAU, q = r * (1 + .07 * Math.sin(i * 2.1)); L.lineTo(q * Math.cos(a), q * Math.sin(a)); } L.fill();
-    pen(L, Array.from({ length: 25 }, (_, i) => { const a = i / 24 * TAU, q = r * (1 + .06 * Math.sin(i * 2.1)); return [q * Math.cos(a), q * Math.sin(a)]; }), 2.8, { id: 850, wob: .3, t0: 1, t1: 1 });
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; pen(L, [[r * .95 * Math.cos(a), r * .95 * Math.sin(a)], [r * .62 * Math.cos(a + .35), r * .62 * Math.sin(a + .35)]], 1.1, { id: 860 + i, wob: .2, a: .8 }); }
+  const r = 25; L.fillStyle = '#2f6078'; L.beginPath(); for (let i = 0; i <= 22; i++) { const a = i / 22 * TAU, q = r * (1 + .07 * Math.sin(i * 2.1)); L.lineTo(q * Math.cos(a), q * Math.sin(a)); } L.fill();
+  pen(L, Array.from({ length: 25 }, (_, i) => { const a = i / 24 * TAU, q = r * (1 + .06 * Math.sin(i * 2.1)); return [q * Math.cos(a), q * Math.sin(a)]; }), 2.8, { id: 850, wob: .3, t0: 1, t1: 1 });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; pen(L, [[r * .95 * Math.cos(a), r * .95 * Math.sin(a)], [r * .62 * Math.cos(a + .35), r * .62 * Math.sin(a + .35)]], 1.1, { id: 860 + i, wob: .2, a: .8 }); }
+  if (blue) { L.globalCompositeOperation = 'source-atop'; L.globalAlpha = .3; L.drawImage(blue, 200, 100, 1000, 640, -330, -330, 660, 660); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; }
+}
+function cyclone() {
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(paint, 0, 0); place(c);
+  for (let i = 0; i < 90; i++) {                                     // the sea round it, as on an old chart
+    const a = i * 2.39996, r = 120 + 290 * Math.sqrt(i / 90), x = r * 1.06 * Math.cos(a), y = r * .98 * Math.sin(a);
+    if (r < 325 || X + (x + 20) * S > W || Y + y * S > H - 12) continue;
+    wave(x, y, 11 + 5 * hash(i), 5.6, 900 + i, .62 * ss(430, 330, r) + .12);
   }
-  if (blue) { L.globalCompositeOperation = 'source-atop'; L.globalAlpha = .3; L.drawImage(blue, 200, 100, 1000, 640, -330, -330, 660, 660); }
-  flat(c); c.globalAlpha = here; c.drawImage(layer, 0, 0, W, H); c.globalAlpha = 1;
+  const grow = 1 + .018 * Math.sin(clock * .5); c.translate(14 * Math.sin(clock * .11), 10 * Math.cos(clock * .14)); c.rotate(spin); c.scale(grow, grow); c.drawImage(storm, -HALF, -HALF, 2 * HALF, 2 * HALF);
 }
 
 // A waterspout: a funnel let down from a dark cloud base until it lifts a ring of spray from the sea.
@@ -128,12 +126,9 @@ function waterspout() {
   for (let i = 0; i < 4; i++) { const w = 205 - i * 26, x = (i % 2 ? 24 : -16); pen(c, Array.from({ length: 12 }, (_, j) => [x - w + j * w / 5.5, 7 - i * 5]), 1.5, { id: 1300 + i, wob: .8, a: .75 * cloud }); }
 }
 
-// The monsoon on a globe. Clouds gather over the southern Indian Ocean, cross the equator near East Africa, turn towards India over the
-// Arabian Sea and the Bay of Bengal, and the rain then spreads over
-// India in the order it usually arrives, and on over the rest of monsoon Asia.
+// The globe on the CV page, drawn once and then left still. The rocket and the satellite over it are in orbit.js.
 // WORLD and NATION are points on a disc of radius 1000 seen from above 60 E, 5 N (source/globe_data.py): coasts from Natural Earth, and
-// India's official outline. ONSET holds x, y and the usual first day of the monsoon, counted from 31 May (India Meteorological Department,
-// 1961 to 2019), on a flat map where x = (longitude - 66.3) * 19.93 and y = (38 - latitude) * 21.5; places between are estimated.
+// India's official outline.
 const WORLD = ['971,216 963,264 942,334 903,429 877,481 845,535 810,586 774,633 786,618 774,632 777,625 810,574 795,591 824,552 794,588 811,556 812,552 810,549 807,551 807,544 794,550 780,560 772,562 740,589 729,589 717,593 691,611 683,611 680,604 677,603 683,592 685,593 691,587 703,565 706,549 714,529 715,514 719,503 719,487 721,485 720,492 722,491 724,477 724,485 726,483 725,488 727,487 730,480 731,459 751,419 749,428 751,427 758,417 782,396 788,396 806,383 810,383 824,374 842,348 844,335 854,320 854,337 859,327 858,320 861,315 861,318 863,316 868,317 866,316 869,302 872,298 874,301 874,296 876,293 877,295 878,288 883,280 882,285 885,284 887,275 888,278 889,275 890,277 894,270 896,274 898,284 895,295 900,285 903,286 902,290 904,285 905,289 908,284 907,277 921,243 922,244 926,236 926,239 931,236 931,238 934,235 935,227 932,224 933,220 935,224 937,222 937,227 942,231 944,229 944,232 949,225 948,235 951,226 952,231 935,278 939,317 955,271 974,196 971,216',
   '925,18 931,5 929,20 933,28 927,24 926,28 930,48 925,37 923,14 927,-6 925,18',
   '104,809 109,808 107,810 110,811 119,809 117,813 110,813 115,815 99,815 101,807 104,805 104,809',
@@ -240,32 +235,14 @@ const NATION = ['271,-479 273,-478 279,-478 278,-474 282,-470 281,-466 279,-467 
   '527,-152 527,-149 526,-150 527,-152',
   '531,-158 531,-154 530,-154 530,-152 529,-151 530,-151 532,-145 531,-143 530,-143 531,-141 531,-139 529,-137 529,-133 530,-134 530,-133 529,-129 530,-130 530,-127 529,-127 526,-133 527,-134 527,-133 528,-139 528,-138 529,-139 528,-142 528,-147 527,-149 528,-153 528,-158 530,-163 531,-160 530,-159',
   '437,-297 438,-300 438,-298 438,-296 437,-296'];
-const ONSET = [211, 634, 1, 279, 535, 4, 168, 531, 4, 150, 484, 7, 203, 486, 6, 273, 484, 8, 243, 443, 8, 295, 469, 13, 158, 458, 9, 154, 436, 10, 152, 419, 10, 313, 406, 13, 339, 436, 11, 132, 406, 11, 168, 406, 12, 391, 376, 12, 389, 391, 13, 130, 361, 19, 186, 366, 18, 255, 363, 15, 305, 359, 16, 126, 323, 21, 201, 348, 20, 315, 342, 16, 397, 327, 14, 440, 331, 11, 526, 307, 5, 68, 318, 30, 106, 329, 26, 221, 316, 22, 333, 273, 20, 498, 305, 4, 510, 267, 5, 550, 284, 5, 373, 284, 16, 440, 243, 8, 506, 256, 4, 546, 260, 4, 166, 249, 31, 231, 243, 28, 291, 241, 23, 337, 256, 20, 367, 262, 18, 444, 230, 10, 446, 247, 7, 528, 245, 5, 92, 239, 38, 190, 239, 31, 233, 232, 30, 544, 234, 5, 570, 226, 4, 140, 215, 35, 174, 209, 34, 213, 194, 30, 217, 202, 27, 195, 198, 33, 277, 181, 20, 217, 148, 24, 186, 144, 28, 209, 157, 26, 172, 114, 28, 225, 82, 23, 526, 565, 1, 550, 667, 1];
-// Beyond India the days are rough, for the look of it: longitude, latitude, day. 90 and more stays dry.
-const BEYOND = [[92, 42, 140], [98, 43, 140], [93, 47, 140], [100, 47, 140], [88, 46, 140], [105, 44, 120], [80.7, 7.5, -4], [90.3, 23.8, 5], [84, 28, 13], [88, 29.5, 24], [93, 30, 20], [96, 17, -3], [96, 21, 2], [97, 26, 6], [101, 15, -1], [102, 19, 3], [106, 12, 0], [106, 20, 6], [100, 25, 8], [108, 24, 10], [113, 24, 11], [118, 26, 14], [105, 30, 20], [113, 30, 21], [119, 31, 22], [110, 35, 33], [117, 36, 32], [121, 24, 12], [127, 36, 28], [124, 42, 39], [116, 41, 42], [73, 32, 37], [70, 27, 41], [72, 35, 40], [68, 30, 62], [64, 27, 95], [60, 32, 120], [67, 36, 95], [75, 40, 120], [80, 36, 75], [88, 34, 60], [85, 40, 120], [95, 38, 100], [104, 40, 75], [105, 47, 110], [118, 50, 90], [130, 48, 70], [60, 45, 130], [101, 4, 90], [114, 1, 100]].flatMap(([x, y, d]) => [(x - 66.3) * 19.93, (38 - y) * 21.5, d]);
-const onset = (x, y, all = ONSET) => { let s = 0, w = 0; for (let i = 0; i < all.length; i += 3) { const k = 1 / (((x - all[i]) ** 2 + (y - all[i + 1]) ** 2) ** 1.6 + 1); s += k * all[i + 2]; w += k; } return s / w; };
 const BALL = 400, RAD = Math.PI / 180, TILT = 5 * RAD;
 const see = (lon, lat) => { const a = (lon - 60) * RAD, p = lat * RAD; return [BALL * Math.cos(p) * Math.sin(a), -BALL * (Math.cos(TILT) * Math.sin(p) - Math.sin(TILT) * Math.cos(p) * Math.cos(a))]; };
-// The low winds of June and July, as longitude and latitude along the way.
-const WINDS = [
-  [[90, -24], [78, -21], [65, -15], [53, -7], [45, 0], [48, 6], [57, 9.5], [67, 9.5], [76.5, 10]],
-  [[80, -29], [67, -23], [54, -14], [44.5, -4], [44, 3], [51, 9], [60, 13], [68, 14.5], [74, 15.5]],
-  [[98, -19], [85, -16], [71, -9], [60, -2], [59, 4], [66, 6.5], [73, 7], [77.5, 8.5]],
-  [[104, -17], [93, -12], [82, -6], [77, 0], [81, 5], [87, 10], [91, 16], [92, 22], [95, 27], [102, 29]],
-  [[94, -27], [84, -19], [76, -10], [72, -2], [75, 4], [82, 6.5], [87, 13], [88.5, 19], [89, 23.5]],
-  [[108, -14], [99, -8], [91, -1], [89, 5], [95, 10.5], [102, 15], [108, 21], [113, 27]]].map(w => w.map(p => see(...p)));
-const along = (w, u) => { const n = w.length - 1, q = Math.min(.9999, Math.max(0, u)) * n, i = q | 0, f = q - i, P = j => w[Math.min(n, Math.max(0, j))], [a, b, d, e] = [P(i - 1), P(i), P(i + 1), P(i + 2)]; return [0, 1].map(k => .5 * (2 * b[k] + (d[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * f * f + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * f * f * f)); };
 const ATOLLS = [[72.2, 10.9], [72.6, 10.5], [73, 8.3], [73.7, 10.8], [72.7, 11.1]].map(p => see(...p));       // Lakshadweep
-let coast = null, world, shore, land, spots = [], edge = [], heaps = [], ripples = [], base = null, lines = null;
-function survey() {                                                  // once: the coasts, the ground to wet, and where waves and clouds go
+let coast = null, world, shore, land, ripples = [], base = null, lines = null;
+function survey() {                                                  // once: the coasts, and where waves go
   const read = l => l.map(s => s.split(' ').map(p => p.split(',').map(v => v * BALL / 1000))), path = l => new Path2D(l.map(s => 'M' + s.map(p => p.join(' ')).join('L') + 'Z').join(''));
   coast = read(WORLD); world = path(coast); shore = read(NATION); land = path(shore);
-  c.setTransform(1, 0, 0, 1, 0, 0); const on = (t, x, y) => c.isPointInPath(t, x, y), flatmap = (x, y) => see(x / 19.93 + 66.3, 38 - y / 21.5);
-  for (let y = 10; y < 690; y += 17) for (let x = 20; x < 640; x += 17) { const i = spots.length + y, u = x + (hash(i) - .5) * 9, v = y + (hash(i + .5) - .5) * 9, [a, b] = flatmap(u, v); if ([[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].some(o => on(land, a + o[0], b + o[1]))) spots.push([a, b, onset(u, v) + (hash(i + .3) - .5) * 3.4, 6 + 3.4 * hash(i + .7)]); }
-  for (let row = 0, y = 30; y < 700; y += 42, row++) for (let x = 20 + (row % 2) * 27; x < 640; x += 54) { const i = y * 3 + x, u = x + (hash(i) - .5) * 24, v = y + (hash(i + .5) - .5) * 18, [a, b] = flatmap(u, v); if ([[0, 0], [7, 0], [-7, 0], [0, -7]].some(o => on(land, a + o[0], b + o[1]))) heaps.push({ x: a, y: b, day: onset(u, v) + (hash(i + .3) - .5) * 2.5, id: 2000 + heaps.length * 9, big: .85 + .4 * hash(i + .9) }); }
-  const wide = [...ONSET, ...BEYOND], clear = (x, y, q) => on(world, x, y) && !on(land, x, y) || [[q, 0], [-q, 0], [0, q], [0, -q]].some(o => on(world, x + o[0], y + o[1]) && !on(land, x + o[0], y + o[1]));
-  for (let lat = 5; lat < 47; lat += 1.35) for (let lon = 62; lon < 132; lon += 1.35 / Math.cos(lat * RAD)) { const i = lat * 91 + lon, u = lon + (hash(i) - .5) * .8, v = lat + (hash(i + .5) - .5) * .8, [a, b] = see(u, v), d = onset((u - 66.3) * 19.93, (38 - v) * 21.5, wide) + (hash(i + .3) - .5) * 5; if (clear(a, b, 5)) { if (d < 41) spots.push([a, b, d, 8 + 4.5 * hash(i + .7)]); else if (d < 66) edge.push([a, b, 36 + 4 * hash(i), 13 + 7 * hash(i + .7), .34 * (66 - d) / 25]); } }
-  for (let row = 0, lat = 7; lat < 44; lat += 3.3, row++) for (let lon = 66 + (row % 2) * 2.4; lon < 130; lon += 4.6 / Math.cos(lat * RAD)) { const i = lat * 77 + lon, u = lon + (hash(i) - .5) * 2.2, v = lat + (hash(i + .5) - .5) * 1.6, [a, b] = see(u, v), d = onset((u - 66.3) * 19.93, (38 - v) * 21.5, wide); if (d < 43 && on(world, a, b) && !on(land, a, b)) heaps.push({ x: a, y: b, day: d + (hash(i + .3) - .5) * 3, id: 9000 + heaps.length * 9, big: 1 + .45 * hash(i + .9) }); }
+  c.setTransform(1, 0, 0, 1, 0, 0); const on = (t, x, y) => c.isPointInPath(t, x, y);
   for (let y = -380, r = 0; y < 390; y += 25, r++) for (let x = -380 + (r % 2) * 24; x < 390; x += 50) { const i = r * 31 + x, u = x + (hash(i) - .5) * 30, v = y + (hash(i + .2) - .5) * 12; if (Math.hypot(u, v) < 372 && hash(i + .6) > .25 && ![-16, -6, 6, 16].some(o => on(world, u + o, v) || on(world, u + o, v + 6))) ripples.push([u, v, 3000 + ripples.length]); }
 }
 const coastline = (k, l, w, id) => { for (const [j, s] of l.entries()) { const p = [...s, s[0]], rim = q => Math.hypot(...q) > BALL * .996; let run = []; const ink = () => { for (let i = 0; i < run.length - 1; i += 16) pen(k, run.slice(i, i + 18), w, { id: id + j * 40 + i, wob: .25, t0: .8, t1: .7 }); run = []; }; for (const [i, q] of p.entries()) { run.push(q); if (rim(q) && rim(p[i + 1] || q)) ink(); } ink(); } };
@@ -287,30 +264,9 @@ function chart() {                                                   // the part
   k.restore(); for (const [r, w] of [[BALL, 3.4], [BALL + 8, 1.3]]) pen(k, Array.from({ length: 97 }, (_, i) => [r * Math.cos(i / 96 * TAU), r * Math.sin(i / 96 * TAU)]), w, { id: 5200 + r, wob: .5, t0: 1, t1: 1 });
   k.globalAlpha = 1;
 }
-function monsoon() {
-  const day = mix(-1, 46, Math.max(0, (g - .29) / .47)) - (g < .29 ? (.29 - g) * 60 : 0), here = 1 - ss(.91, 1, g), veil = Math.min(1, g / .03);
+function globe() {
   flat(c); c.drawImage(base, 0, 0, W, H); place(c); for (const [x, y, id] of ripples) wave(x, y, 8 + 4 * hash(id + .4), 2.8, id, .5);
-  // vapour rising from the warm sea, where the clouds are born
-  for (let i = 0; i < 26; i++) { const w = WINDS[i % 6], [x, y] = along(w, .02 + .3 * hash(i + 60)), p = (clock * .32 + hash(i)) % 1, a = Math.sin(Math.PI * p) * .8 * here * ss(0, .04, g) * ss(.8, .7, g), u = x + (hash(i + 20) - .5) * 46, v = y + (hash(i + 40) - .5) * 34 - p * 20; if (a > .03) pen(c, [0, 1, 2, 3, 4, 5].map(j => [u + Math.sin(j * 1.5 + clock * 2 + i) * 2.6, v - j * 4]), 1.5, { id: 5400 + i, wob: .2, a, col: '#24495a' }); }
-  // the ground turns from dry ochre to wet blue-green as the rain reaches it
-  L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; flat(L); L.clearRect(0, 0, W, H); place(L); L.fillStyle = '#6f9a86'; L.beginPath();
-  for (const [x, y, d, r] of spots) { const q = r * ss(0, 5, day - d); if (q > .3) { L.moveTo(x + q, y); L.arc(x, y, q, 0, TAU); } } L.fill();
-  for (const [x, y, d, r, a] of edge) { const q = r * ss(0, 5, day - d); if (q > .3) { L.globalAlpha = a; L.beginPath(); L.arc(x, y, q, 0, TAU); L.fill(); } } L.globalAlpha = 1;   // and thins out at the far edge
-  if (blue) { L.globalCompositeOperation = 'source-atop'; L.globalAlpha = .7; L.drawImage(blue, 200, 100, 1000, 700, 0, -300, 420, 330); }
-  c.save(); c.clip(world); c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = .85 * here; c.drawImage(layer, 0, 0, W, H); c.restore(); c.globalAlpha = 1; flat(c); c.drawImage(lines, 0, 0, W, H); place(c);
-  // clouds on their way, then the ones that rain over the land
-  const all = [], TRIP = 9.5 / LIFE;
-  for (const [j, w] of WINDS.entries()) for (let i = 0; i < 9; i++) { const p = g / TRIP - i / 9 - j * .035, u = p % 1; if (p < 0 || g - u * TRIP > .66) continue; const id = 6000 + j * 90 + i * 9 + Math.floor(p) * 7, [x, y] = along(w, u); all.push({ x: x + (hash(id) - .5) * 12, y: y + (hash(id + .5) - .5) * 12, k: ss(0, .3, u) * ss(1, .94, u) * mix(.7, 1, u) * (.9 + .35 * hash(id + .7)), dark: .08 + .34 * u, id }); }
-  for (const h of heaps) {
-    const a = day - h.day, stay = hash(h.id) > .72 ? .55 : 0, k = ss(-3, 1, a) * mix(1, stay, ss(6, 12, a)) * h.big * .62, x = h.x + Math.sin(clock * .3 + h.id) * .8, y = h.y - 3, rain = ss(-.5, 1.5, a) * (1 - ss(6, 10, a)) * here * veil; if (k < .06) continue;
-    if (rain > .02) for (let i = 0; i < 3; i++) { const p = (clock * 1.3 + hash(h.id + i)) % 1, u = x - 8 + i * 7 - p * 3, v = y + 5 + p * 9; pen(c, [[u, v], [u - 1.2, v + 4], [u - 2.4, v + 8]], 1.5, { id: h.id + i, wob: 0, col: '#24495a', a: .9 * rain * Math.sin(Math.PI * p) }); }
-    all.push({ x, y, k, dark: .14 + .5 * ss(-2, 2, a) * (1 - ss(6, 10, a)), id: h.id });
-  }
-  L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; flat(L); L.clearRect(0, 0, W, H); place(L);
-  for (const h of all.sort((m, n) => m.y - n.y)) for (const [j, dx, dy, r] of [[0, -14, 1, 12], [1, 14, 2, 11], [2, -2, -8, 15], [3, 1, 4, 11]]) puff(L, h.x + dx * h.k, h.y + dy * h.k, r * h.k * (.9 + .25 * hash(h.id + j)), -Math.PI / 2 + dx * .045, h.dark * (j === 3 ? 1 : .6), h.id + j, 1.7);
-  if (blue) { L.globalCompositeOperation = 'source-atop'; L.globalAlpha = .22; L.drawImage(blue, 200, 100, 1000, 700, -400, -400, 800, 800); }
-  flat(c); c.globalAlpha = here * veil; c.drawImage(layer, 0, 0, W, H); c.globalAlpha = 1;
-  if (W >= 640) soften();
+  flat(c); c.drawImage(lines, 0, 0, W, H); if (W >= 640) soften();
 }
 // The half of the globe under the CV is out of focus: drawn small, then large again. (A blur in the style sheet was far slower.)
 let small, tiny;
@@ -322,17 +278,17 @@ function soften() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, edge, canvas.height); c.drawImage(small, 0, 0, edge, canvas.height);
 }
 
-function draw() { if (!W) return; flat(c); c.globalAlpha = 1; c.clearRect(0, 0, W, H); ({ cyclone, waterspout, monsoon })[kind](); }
+function draw() { if (!W) return; flat(c); c.globalAlpha = 1; c.clearRect(0, 0, W, H); ({ cyclone, waterspout, globe })[kind](); }
 let seen = true, last = 0, due = 0, frames = 0, beat = 0;              // drawn 15 times a second, on the same clock as the small animations
 const again = globalThis.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
 function tick(t) {
   again(tick); if (!seen) { last = t; return; } const now = Math.floor((performance.timeOrigin + t) / 66.68); if (now === beat || t < due) return; beat = now;
-  const dt = Math.min(.12, (t - last) / 1000); last = t; clock += dt; spin -= dt * mix(.1, .5, ss(0, .5, g)) * (1 - .5 * ss(.75, 1, g));
+  const dt = Math.min(.12, (t - last) / 1000); last = t; clock += dt; spin -= dt * .42;
   if (g < 1) g = Math.min(1, g + dt / LIFE); else { e += dt / REST; if (e >= 1) { e = 0; g = 0; } }
   const began = performance.now(); draw(); if (!inWorker) due = t + (performance.now() - began) * 1.6;   // leave the page some room
   frames++;
 }
-size(w0, h0, d0); if (!calm) again(tick);
+size(w0, h0, d0); if (!calm && kind !== 'globe') again(tick);
 return { size, see(v) { seen = v; }, at(h, d = 0) { g = h; e = d; draw(); }, info: () => [g, e, frames] };
 }
 
