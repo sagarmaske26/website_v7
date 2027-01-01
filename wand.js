@@ -2,7 +2,7 @@
 {
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
 const wand = document.createElement('div'); wand.id = 'wand'; wand.setAttribute('aria-hidden', 'true');
-// The wand is as big as a normal mouse arrow. To change that, change SIZE (and nothing else).
+// The wand is as big as a normal mouse arrow. The pointer picture in style.css has the same size.
 const SIZE = 24, TIP = SIZE * 4 / 150;
 // The tip is at 4,4 in the drawing, and that is the point that clicks.
 wand.innerHTML = `<svg viewBox="0 0 150 150" width="${SIZE}" height="${SIZE}" style="display:block;overflow:visible;transform-origin:70.9% 75.8%">
@@ -31,7 +31,7 @@ function pose(t) {
     return (2 * k ** 3 - 3 * k * k + 1) * b[j] + (k ** 3 - 2 * k * k + k) * m0 + (3 * k * k - 2 * k ** 3) * d[j] + (k ** 3 - k * k) * m1;
   });
 }
-const put = (turn = 0) => { wand.style.transform = `translate(${x - TIP}px,${y - TIP}px) rotate(${turn}deg)`; };
+const put = () => { wand.style.transform = `translate(${x - TIP}px,${y - TIP}px)`; };
 
 function spark(px, py, n = 11) {
   for (let i = 0; i < n; i++) {
@@ -43,7 +43,7 @@ function spark(px, py, n = 11) {
 function loop(now) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, sky.width, sky.height); c.setTransform(D, 0, 0, D, -ox * D, -oy * D);
   if (cast) {
-    if ((now - cast.at) / LEN >= LAND) { spark(x, y); cast.hit?.(); cast = null; }
+    if ((now - cast.at) / LEN >= LAND) { spark(cast.x, cast.y); cast.hit?.(); cast = null; }
   }
   bits.forEach(p => {
     p.life -= p.fade; if (p.life <= 0) return;
@@ -65,24 +65,17 @@ function swish() {
   const turns = swing.map(p => ({ transform: `translate(${p[0] * .5}px,${p[1] * .5}px) rotate(${p[2]}deg)` }));
   pic.getAnimations().forEach(a => a.cancel()); pic.animate(turns, { duration: LEN, easing: 'linear' });
 }
-addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || (!e.clientX && !e.clientY)) return;
-  x = e.clientX; y = e.clientY; clearTimeout(hide);
-  root.classList.add('wand'); wand.classList.add('on');
-  const link = !!e.target.closest?.('a[href]');
-  put(link ? -8 : 0);
-}, { passive: true });
-document.addEventListener('mouseleave', () => wand.classList.remove('on'));
+// The pointer itself is a picture in style.css, moved by the browser. The drawn wand takes its place only for the length of a swish.
+const rest = () => { clearTimeout(hide); root.classList.remove('wand'); wand.classList.remove('on'); };
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && wand.classList.contains('on') && Math.hypot(e.clientX - x, e.clientY - y) > 3) rest(); }, { passive: true });
 
 // Links still open at once: the magic never delays a click.
 addEventListener('click', e => {
-  if (e.detail === 0) return;                                  // keyboard
-  x = e.clientX; y = e.clientY;
-  const touch = !root.classList.contains('wand');
-  if (touch) { wand.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => wand.classList.remove('on'), LEN + 700); }
-  if (still) { put(); return; }
+  if (e.detail === 0 || still) return;                         // keyboard, or a reader who asked for less movement
+  x = e.clientX; y = e.clientY; clearTimeout(hide);
+  root.classList.add('wand'); wand.classList.add('on'); hide = setTimeout(rest, LEN + (e.pointerType === 'mouse' ? 20 : 500));
   const el = e.target.closest?.('.lifts');
-  cast = { at: performance.now(), hit: el && (() => { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); el.addEventListener('animationend', () => el.classList.remove('up'), { once: true }); }) };
+  cast = { at: performance.now(), x, y, hit: el && (() => { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); el.addEventListener('animationend', () => el.classList.remove('up'), { once: true }); }) };
   put(); lay(); swish(); run();
 });
 }
