@@ -11,8 +11,17 @@
 <link rel="preload" href="art/blue.webp?v=f07ae4d6" as="fetch" crossorigin>
 <link rel="preload" href="art/ochre.webp?v=f07ae4d6" as="fetch" crossorigin>
 <script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"nav a"},"eagerness":"moderate"}]}</script>
+<style>
+  /* Keep the existing chase above the scrolling projects without intercepting taps. */
+  body.blank.page.research .foot { position: fixed; inset: auto 0 0; pointer-events: none; z-index: 3 }
+  body.blank.page.research .foot::before { display: none }
+  .page.research:has(.foot) main:has(.proj) { padding-bottom: calc(var(--strip) + 20px) }
+  @media (max-width: 760px), (max-height: 540px) {
+    .page.research { --strip: clamp(74px, 12svh, 106px) }
+  }
+</style>
 </head>
-<body class="blank page">
+<body class="blank page research">
 <nav aria-label="Main">
   <a href="./">Home</a>
   <a aria-current="page"><span>Research</span></a>
