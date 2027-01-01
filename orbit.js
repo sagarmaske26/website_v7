@@ -1,7 +1,8 @@
-// The rocket and the satellite on the CV page: <canvas id="orbit">, over the still globe of weather.js. A rocket lifts off from Sriharikota on
+// The rocket and the satellite on the CV page: <canvas id="orbit">, over the still picture of the globe. A rocket lifts off from Sriharikota on
 // India's east coast, climbs, drops its first stage and lets a satellite go; the satellite then circles the Earth for as long as the page is open.
-// Our own drawings. Like the other scenes it is drawn in a background worker, or in the page where a browser can't do that.
-// The globe's size and place must match size() in weather.js and place() in places.js.
+// Our own drawings. Only the launch is drawn moment by moment, on a small canvas, in a background worker where the browser has one. After that the
+// satellite is one small picture that the browser slides along, and turns, by itself: no drawing and no script, so it costs almost nothing.
+// The globe's size and place must match #globe in style.css.
 {
 const inWorker = typeof document === 'undefined';
 const INK = '#2a1c14', PALE = '#f4e9cf', RUST = '#b5532a', GOLD = '#e0a02c', BLUE = '#3f6672', TAU = Math.PI * 2;
@@ -10,20 +11,28 @@ const hash = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v 
 const again = globalThis.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
 
 // Everything is in units where the globe's radius is 300 and its centre is 0, 0.
-const BALL = 300, WIDE = 1.44 * BALL, TALL = 1.06 * BALL;
+const BALL = 300, VIEW = [40, -292, 410, 372];                          // the launch canvas: left, top, width, height
 // The orbit: a circle of 1.3 globe radii, seen at a slant. A positive depth is in front of the globe.
 const AX = 1.3 * BALL, BY = .83 * BALL, LEAN = .19, LAP = 15, JOIN = 1.02;
 const orbit = q => { const x = AX * Math.cos(q), y = -BY * Math.sin(q); return [x * Math.cos(LEAN) - y * Math.sin(LEAN), x * Math.sin(LEAN) + y * Math.cos(LEAN), Math.sin(q)]; };
 const heading = q => { const [a, b] = orbit(q + .01), [x, y] = orbit(q - .01); return Math.atan2(y - b, x - a); };
 // The climb: straight up from the ground, then over towards the east and into the orbit, at the orbit's own speed.
-const LIFT = 1.9, CLIMB = 5, FREE = LIFT + CLIMB, EASE = 1.9, PAD = [.336 * BALL, -.157 * BALL];
+const LIFT = 1.9, CLIMB = 5, FREE = LIFT + CLIMB, HAND = FREE + 2.7, EASE = 1.9, PAD = [.336 * BALL, -.157 * BALL];
 const END = orbit(JOIN), dir = heading(JOIN), near = Math.hypot(orbit(JOIN - .01)[0] - END[0], orbit(JOIN - .01)[1] - END[1]) * 100 * TAU / LAP * CLIMB / (3 * EASE);
 const P = [PAD, [PAD[0], PAD[1] - .44 * BALL], [END[0] - near * Math.cos(dir), END[1] - near * Math.sin(dir)], END];
 const climb = t => { const u = Math.min(1, Math.max(0, (t - LIFT) / CLIMB)) ** EASE, v = 1 - u, at = i => v * v * v * P[0][i] + 3 * v * v * u * P[1][i] + 3 * v * u * u * P[2][i] + u * u * u * P[3][i], to = i => v * v * (P[1][i] - P[0][i]) + 2 * v * u * (P[2][i] - P[1][i]) + u * u * (P[3][i] - P[2][i]); return [at(0), at(1), Math.atan2(to(1), to(0)), u]; };
 
-function play(canvas, calm) {
-  const c = canvas.getContext('2d'); let S = 0, time = calm ? FREE + 3 : 0;
-  const shape = (d, fill, w = 1.5, line = INK) => { const p = new Path2D(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (w) { c.strokeStyle = line; c.lineWidth = w; c.stroke(p); } };
+const pencil = c => (d, fill, w = 1.5, line = INK) => { const p = new Path2D(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (w) { c.strokeStyle = line; c.lineWidth = w; c.stroke(p); } };
+function satellite(c, k, wings) {
+  const shape = pencil(c);
+  c.scale(k, k); for (const s of [-1, 1]) { c.save(); c.scale(1, s); shape('M0 6V12', null, 1.6); const w = 24 * wings; if (w > 2) { shape(`M-6.500 12H6.500V${12 + w}H-6.500Z`, BLUE, 1.3); shape(`M0 12V${12 + w}M-6.500 ${12 + w / 3}H6.500M-6.500 ${12 + w * 2 / 3}H6.500`, null, .8, '#dfe9dd'); } c.restore(); }
+  shape('M-8 -6.500H7V6.500H-8Z', GOLD, 1.5); shape('M-3 -6.500V6.500', null, 1); shape('M7 -5C12 -4 12 4 7 5Z', PALE, 1.2); shape('M10.700 0H15', null, 1.1); c.beginPath(); c.arc(16, 0, 1.3, 0, TAU); c.fillStyle = RUST; c.fill();
+}
+
+
+function play(canvas, done) {
+  const c = canvas.getContext('2d'); let S = 0, time = 0;
+  const shape = pencil(c);
   const at = (x, y, turn, k, draw) => { c.save(); c.translate(x, y); c.rotate(turn); c.scale(k, k); draw(); c.restore(); };
   const puff = (x, y, r, a) => { c.globalAlpha = a; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = PALE; c.fill(); c.strokeStyle = INK; c.lineWidth = .9; c.stroke(); c.globalAlpha = 1; };
   const flame = (x, k) => { const f = k * (1 + .18 * Math.sin(time * 41) + .12 * Math.sin(time * 67)); shape(`M${x} -5C${x - 12 * f} -7 ${x - 20 * f} -3 ${x - 31 * f} 0C${x - 20 * f} 3 ${x - 12 * f} 7 ${x} 5Z`, GOLD, 1.1); shape(`M${x} -2.600C${x - 8 * f} -3 ${x - 12 * f} -1 ${x - 17 * f} 0C${x - 12 * f} 1 ${x - 8 * f} 3 ${x} 2.600Z`, '#fff6d8', 0); };
@@ -33,19 +42,9 @@ function play(canvas, calm) {
   const second = open => {
     shape('M34 -6H54V6H34Z', PALE); shape('M34 -6H39V6H34Z', RUST, 1.1); if (open < 1) for (const s of [-1, 1]) { c.save(); c.globalAlpha *= 1 - open; c.translate(54 + 8 * open, s * 16 * open); c.rotate(s * 1.1 * open); shape(`M0 0V${s * 7}H8C16 ${s * 6} 21 ${s * 3} 24 0Z`, RUST, 1.3); c.restore(); }
   };
-  function satellite(k, wings) {
-    c.scale(k, k); for (const s of [-1, 1]) { c.save(); c.scale(1, s); shape('M0 6V12', null, 1.6); const w = 24 * wings; if (w > 2) { shape(`M-6.500 12H6.500V${12 + w}H-6.500Z`, BLUE, 1.3); shape(`M0 12V${12 + w}M-6.500 ${12 + w / 3}H6.500M-6.500 ${12 + w * 2 / 3}H6.500`, null, .8, '#dfe9dd'); } c.restore(); }
-    shape('M-8 -6.500H7V6.500H-8Z', GOLD, 1.5); shape('M-3 -6.500V6.500', null, 1); shape('M7 -5C12 -4 12 4 7 5Z', PALE, 1.2); shape('M10.700 0H15', null, 1.1); c.beginPath(); c.arc(16, 0, 1.3, 0, TAU); c.fillStyle = RUST; c.fill();
-  }
-
   function draw() {
-    if (!S) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(S, 0, 0, S, WIDE * S, TALL * S); c.lineCap = c.lineJoin = 'round'; c.globalAlpha = 1;
+    if (!S) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(S, 0, 0, S, -VIEW[0] * S, -VIEW[1] * S); c.lineCap = c.lineJoin = 'round'; c.globalAlpha = 1;
     const t = time, free = t - FREE, q = JOIN - Math.max(0, free) * TAU / LAP;
-    // the orbit, drawn as the satellite goes; where it runs behind the globe it is out of sight
-    if (free > 0) {
-      const long = Math.min(TAU, free * TAU / LAP), n = Math.ceil(long / .05); c.strokeStyle = INK; c.lineWidth = 1.3;
-      c.setLineDash([2, 6]); for (const front of [false, true]) { c.globalAlpha = front ? .6 : .45; c.beginPath(); let on = false; for (let i = 0; i <= n; i++) { const [x, y, z] = orbit(JOIN - long * i / n), show = front ? z >= 0 : z < .02 && Math.hypot(x, y) > BALL + 9; if (show) on ? c.lineTo(x, y) : c.moveTo(x, y); on = show; } c.stroke(); } c.setLineDash([]); c.globalAlpha = 1;
-    }
     // the launch tower, which fades once the rocket has gone
     const tower = 1 - ss(LIFT + 3.5, LIFT + 5, t); if (tower > 0) { c.globalAlpha = tower; at(PAD[0], PAD[1], 0, .8, () => { shape('M-20 3H20', null, 3); shape('M11 2V-46M18 2V-46M11 2L18 -8L11 -18L18 -28L11 -38L18 -46M11 -46H18', null, 1.3); if (t < LIFT) shape('M11 -34H6M11 -14H6', null, 1.6); }); c.globalAlpha = 1; }
     // smoke: a bank round the pad, and a trail that hangs in the air and thins out
@@ -60,34 +59,59 @@ function play(canvas, calm) {
     }
     if (free > -.1) {
       const [x, y, z] = orbit(q), k = (.95 + .2 * z) * ss(-.1, .5, free), ahead = 24 * ss(-.1, .1, free) * (1 - ss(.2, 3, free)) + 0; c.save();
-      if (z < 0) { c.beginPath(); c.rect(-2 * BALL, -2 * BALL, 4 * BALL, 4 * BALL); c.arc(0, 0, BALL + 8, 0, TAU, true); c.clip(); }      // behind the Earth
-      if (z > 0 || Math.hypot(x, y) > BALL - 40) at(x + ahead * Math.cos(heading(q)), y + ahead * Math.sin(heading(q)), heading(q), 1, () => satellite(k, ss(1, 2.4, free)));
+      at(x + ahead * Math.cos(heading(q)), y + ahead * Math.sin(heading(q)), heading(q), 1, () => satellite(c, k, ss(1, 2.4, free)));
       c.restore();
     }
   }
   let seen = false, last = 0, running = false, beat = 0;
   const tick = t => {                                                  // 30 drawings a second, in the same moments as the owl
     if (!seen) { running = false; return; } again(tick); const now = Math.floor((performance.timeOrigin + t) / 33.34); if (now === beat) return;
-    beat = now; time += Math.min(.1, Math.max(0, t - last) / 1000); last = t; draw();
+    beat = now; time += Math.min(.1, Math.max(0, t - last) / 1000); last = t; if (time >= HAND) { seen = false; done(); return; } draw();
   };
-  return { size(w, h, d) { if (!w) return; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); S = w * d / (2 * WIDE); draw(); }, see(v) { seen = v; if (seen && !running && !calm) { running = true; last = performance.now(); again(tick); } }, at(t) { time = t; draw(); } };
+  return { size(w, h, d) { if (!w) return; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); S = w * d / VIEW[2]; draw(); }, see(v) { seen = v; if (seen && !running && time < HAND) { running = true; last = performance.now(); again(tick); } }, at(t) { time = t; draw(); } };
 }
 
 const obey = (show, m) => { if (m.w) show.size(m.w, m.h, m.d); if ('see' in m) show.see(m.see); if ('at' in m) show.at(m.at); };
-if (inWorker) { let show; onmessage = ({ data: m }) => { if (m.canvas) show = play(m.canvas, m.calm); obey(show, m); }; }
+if (inWorker) { let show; onmessage = ({ data: m }) => { if (m.canvas) show = play(m.canvas, () => postMessage('done')); obey(show, m); }; }
 else {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, globe = document.getElementById('weather'); let canvas = document.getElementById('orbit'), tell = () => {};
-  const box = () => {                                                  // put the canvas over the globe
-    const W = globe.clientWidth, H = globe.clientHeight, beside = W >= 640, R = (beside ? Math.min(H * .36, W * .31) : Math.min(W * .48, H * .4)) / 408 * 400, X = W * (beside ? .66 : .5), Y = H * (beside ? .445 : .52), w = 2 * WIDE * R / BALL, h = 2 * TALL * R / BALL;
-    canvas.style.cssText = `left:${X - w / 2}px;top:${Y - h / 2}px;width:${w}px;height:${h}px`; return { w, h, d: Math.min(1.5, devicePixelRatio || 1) };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, globe = document.getElementById('globe'); let canvas = document.getElementById('orbit'), tell = () => {}, U = 1, glide = null;
+  // the dotted orbit, which grows behind the satellite on its first lap, and the satellite itself
+  const wrap = document.createElement('div'); wrap.id = 'lap'; wrap.setAttribute('aria-hidden', 'true'); canvas.before(wrap);
+  wrap.innerHTML = '<svg viewBox="-450 -320 900 640"><path/><path/></svg>'; const [far, over] = wrap.querySelectorAll('path'), sat = document.createElement('canvas'); sat.id = 'sat'; sat.setAttribute('aria-hidden', 'true'); canvas.after(sat);
+  const trace = long => {                                              // one path beside the globe and over it, a fainter one over the CV
+    const d = ['', '']; let was = -1; for (let i = 0, n = Math.ceil(long / .05); i <= n; i++) { const [x, y, z] = orbit(JOIN - long * i / n), which = z < 0 && Math.hypot(x, y) < BALL + 9 ? -1 : x < 0 && globe.clientWidth && innerWidth >= 640 ? 1 : 0; if (which >= 0) d[which] += `${which === was ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; was = which; }
+    far.setAttribute('d', d[0]); over.setAttribute('d', d[1]);
   };
-  const see = () => tell({ see: !document.hidden }), here = () => { const show = play(canvas, calm); tell = m => obey(show, m); tell(box()); see(); };
-  try {
-    const worker = new Worker(document.currentScript.src), b = box(), off = canvas.transferControlToOffscreen();
-    worker.onerror = () => { worker.terminate(); const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; here(); };
-    worker.postMessage({ canvas: off, calm, ...b }, [off]); tell = m => worker.postMessage(m); see();
-  } catch { here(); }
-  new ResizeObserver(() => tell(box())).observe(globe); document.addEventListener('visibilitychange', see); addEventListener('pageshow', see);
-  window.orbit = { at: t => tell({ at: t }) };                          // for checking a single moment
+  const box = () => {                                                  // put everything over the globe
+    const r = globe.getBoundingClientRect(), R = r.width * 400 / 1100, X = r.left + r.width / 2, Y = r.top + r.height * 500 / 1060; U = R / BALL;
+    const put = (el, x, y, w, h) => { el.style.left = X + x * U + 'px'; el.style.top = Y + y * U + 'px'; el.style.width = w * U + 'px'; el.style.height = h * U + 'px'; };
+    put(canvas, ...VIEW); put(wrap, -450, -320, 900, 640); put(sat, -45, -45, 90, 90);
+    const d = Math.min(2, devicePixelRatio || 1), c = sat.getContext('2d'); sat.width = sat.height = Math.round(90 * U * d); c.setTransform(U * d, 0, 0, U * d, 45 * U * d, 45 * U * d); c.lineCap = c.lineJoin = 'round'; satellite(c, 1.1, 1);
+    if (glide) fly(glide.currentTime); return { w: VIEW[2] * U, h: VIEW[3] * U, d };
+  };
+  function fly(now) {                                                  // a lap as 60 short straight slides, each in 8 steps: 32 places a second
+    glide?.cancel(); const N = 60, veil = innerWidth >= 640 ? .3 : 1, frames = []; let turn = heading(JOIN);
+    for (let i = 0; i <= N; i++) {
+      const q = JOIN - i / N * TAU, [x, y, z] = orbit(q), h = heading(q); while (h < turn - Math.PI) turn -= TAU; let a = h; while (a < turn - .5) a += TAU; turn = a;
+      const behind = z < 0 && Math.hypot(x, y) < BALL + 4; frames.push({ offset: i / N, transform: `translate(${(x * U).toFixed(2)}px,${(y * U).toFixed(2)}px) rotate(${a.toFixed(4)}rad) scale(${((.95 + .2 * z) / 1.1).toFixed(3)})`, opacity: behind ? 0 : x < -10 ? veil : 1, easing: 'steps(8)' });
+    }
+    sat.style.visibility = 'visible'; glide = sat.animate(frames, { duration: LAP * 1000, iterations: Infinity }); glide.currentTime = now; if (calm) glide.pause();
+  }
+  const free = () => {                                                 // the launch is over
+    canvas.style.visibility = 'hidden'; fly((HAND - FREE) * 1000); let n = 0;
+    const grow = () => { const long = Math.min(TAU, glide.currentTime / 1000 / LAP * TAU); trace(long); if (long < TAU) setTimeout(grow, 250); }; grow();
+  };
+  const see = () => tell({ see: !document.hidden }), here = () => { const show = play(canvas, free); tell = m => obey(show, m); tell(box()); see(); };
+  const begin = () => {
+    if (calm) { box(); canvas.style.visibility = 'hidden'; fly(2600); trace(TAU); return; }
+    try {
+      const worker = new Worker(SELF), b = box(), off = canvas.transferControlToOffscreen();
+      worker.onerror = () => { worker.terminate(); const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; here(); };
+      worker.onmessage = () => { free(); worker.terminate(); tell = () => {}; }; worker.postMessage({ canvas: off, ...b }, [off]); tell = m => worker.postMessage(m); see();
+    } catch { here(); }
+    document.addEventListener('visibilitychange', see); addEventListener('pageshow', see);
+  };
+  const SELF = document.currentScript.src; window.orbit = { at: t => tell({ at: t }), get glide() { return glide; } };     // for checking a single moment
+  const ready = () => { begin(); new ResizeObserver(() => tell(box())).observe(globe); addEventListener('resize', () => tell(box())); }; globe.complete ? ready() : globe.addEventListener('load', ready, { once: true });
 }
 }

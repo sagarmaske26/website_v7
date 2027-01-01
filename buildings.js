@@ -98,10 +98,5 @@ for (const canvas of document.querySelectorAll('canvas.hall')) {
   function hull(p) { p = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = q => { const o = []; for (const s of q) { while (o.length > 1) { const [a, b] = o.slice(-2); if ((b[0] - a[0]) * (s[1] - a[1]) - (b[1] - a[1]) * (s[0] - a[0]) > 0) break; o.pop(); } o.push(s); } o.pop(); return o; }; return [...half(p), ...half([...p].reverse())]; }
   const size = () => { W = canvas.clientWidth; H = canvas.clientHeight; if (!W) return; const d = Math.min(3, Math.max(2, devicePixelRatio || 1)); canvas.width = W * d; canvas.height = H * d; S = Math.min(W / (wide * 1.1), H / 50); paint(); };
   new ResizeObserver(size).observe(canvas); size(); canvas.at = y => { yaw = y; paint(); };
-  if (calm) continue;
-  const home = canvas.closest('li') || canvas; home.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); want = Math.max(-.8, Math.min(.8, (e.clientX - r.left - r.width / 2) / 220)); }, { passive: true }); home.addEventListener('pointerleave', () => { want = null; });
-  let seen = false, running = false, last = 0;
-  const tick = t => { if (!seen) { running = false; return; } const dt = Math.min(.05, (t - last) / 1000); last = t; time += dt; yaw += ((want ?? .5 * Math.sin(time * .55 + 1.3)) - yaw) * Math.min(1, dt * 3); paint(); requestAnimationFrame(tick); };
-  new IntersectionObserver(([v]) => { seen = v.isIntersecting; if (seen && !running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }).observe(canvas);
 }
 }

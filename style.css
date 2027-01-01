@@ -128,8 +128,18 @@ footer mark{text-decoration-color:#ffb38f}
 /* the drawing is the background: it stays still, softer where the text lies over it */
 #weather{position:fixed;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(90deg,rgba(0,0,0,.34) 46%,#000 68%);mask:linear-gradient(90deg,rgba(0,0,0,.34) 46%,#000 68%)}
 @media(max-width:999px){#weather{-webkit-mask:none;mask:none;opacity:.36}}
-@media(min-width:640px){#weather[data-kind=globe]{-webkit-mask:none;mask:none;opacity:1}}
-#orbit{position:fixed;pointer-events:none}@media(max-width:639px){#orbit{opacity:.45}}
+/* the CV's globe is a still picture: 1100 by 1060 units, its centre at 550, 500 and its radius 400 (source/globe_picture.cjs). orbit.js flies over it */
+#globe{--u:calc(min(36vh,31vw)/408);position:fixed;z-index:0;left:calc(66vw - 550*var(--u));top:calc(44.5vh - 500*var(--u));width:calc(1100*var(--u));height:calc(1060*var(--u));max-width:none;pointer-events:none}
+/* the clouds are one painted strip that the browser slides along, and the small cyclone one picture that it turns: nothing is drawn again. They move in small steps, ten a second */
+#sky{--u:calc(min(36vh,31vw)/408);position:fixed;z-index:2;left:66vw;top:calc(44.5vh - 396*var(--u));width:calc(396*var(--u));height:calc(792*var(--u));overflow:hidden;border-radius:0 999vw 999vw 0;pointer-events:none}
+#sky i{position:absolute;left:0;top:0;width:calc(1400*var(--u));height:100%;background:url(art/sky.webp?v=a3007ca3) 0 0/calc(1000*var(--u)) calc(800*var(--u)) repeat-x;transform:translateX(calc(-1000*var(--u)));animation:drift 110s steps(1100) infinite}
+#sky b{position:absolute;left:calc(150*var(--u));top:calc(305*var(--u));width:calc(96*var(--u));height:calc(96*var(--u));background:url(art/swirl.webp?v=2b677559) 0 0/100% 100%;animation:swirl 16s steps(160) infinite}
+@keyframes drift{from{transform:translateX(calc(-1000*var(--u)))}to{transform:none}}@keyframes swirl{to{rotate:-1turn}}
+@media(prefers-reduced-motion:reduce){#sky *{animation:none}}
+#orbit,#lap,#sat{position:fixed;z-index:2;pointer-events:none}#sat{visibility:hidden}#lap svg{display:block;width:100%;height:100%;fill:none;stroke:#2a1c14;stroke-width:1.3;stroke-dasharray:2 6;stroke-linecap:round;opacity:.55}#lap path+path{opacity:.4}
+@media(max-width:639px){#globe{--u:calc(min(48vw,40vh)/408);left:calc(50vw - 550*var(--u));top:calc(52vh - 500*var(--u));opacity:.36}#sky{display:none}#orbit,#lap,#sat{z-index:0;opacity:.5}}
+/* the darker edges go under the moving drawings here, so that the browser need not blend them again for every one */
+body:has(.sheet)::before{display:none}main:has(.sheet)::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 min(16vw,190px) rgba(104,60,20,.36)}
 .page main,.page nav{text-shadow:0 0 5px #ecd7b2,0 0 9px #ecd7b2,0 0 14px #ecd7b2}
 .page main{min-height:100vh;min-height:100svh;max-width:1100px;margin:auto;padding:120px max(20px,2.4vw) 80px}
 .page h1{font-size:clamp(44px,6vw,72px);line-height:1.05}
@@ -145,13 +155,13 @@ footer mark{text-decoration-color:#ffb38f}
 .page section{max-width:540px}
 .page .note{margin-top:14px}
 /* the CV: set like the LaTeX one, straight on the parchment. A section opens under the mouse, and a click keeps it open (sheet.js) */
-.page main:has(.sheet){max-width:none;width:auto;margin:0;min-height:0;padding:28px 0 28px 2.5vw}
+.page main:has(.sheet){max-width:none;width:auto;margin:0;min-height:0;padding:28px 0 calc(16px + var(--strip)) 2.5vw}
 /* the globe is centred on the page's right edge. The half under the page shows through it, pale and blurred */
-.sheet{display:flex;flex-direction:column;box-sizing:border-box;width:63.5vw;min-height:calc(100vh - 56px);padding:34px clamp(22px,2.6vw,50px) 46px;color:#1a100b;font:clamp(15px,1.15vw,18.5px)/1.32 "Times New Roman",Times,"Nimbus Roman","Liberation Serif",serif}
+.sheet{display:flex;flex-direction:column;box-sizing:border-box;width:63.5vw;min-height:calc(100vh - 44px - clamp(110px,17vh,165px));padding:34px clamp(22px,2.6vw,50px) 46px;color:#1a100b;font:clamp(15px,1.15vw,18.5px)/1.32 "Times New Roman",Times,"Nimbus Roman","Liberation Serif",serif}
 @media(min-width:640px){.sheet::before{z-index:-1;background:#ecd8b296}}
 .sheet{position:relative}.sheet::before{content:"";position:absolute;inset:0;pointer-events:none;border:1.5px solid #2a1c14;outline:1px solid #2a1c1499;outline-offset:-7px;box-shadow:3px 4px 0 -1px #2a1c1426}
 .sheet .leafno{position:absolute;left:0;right:0;bottom:18px;text-align:center}
-@media(min-width:640px) and (max-width:1240px){.page main:has(.sheet){padding-top:62px}.sheet{min-height:calc(100vh - 90px)}}
+@media(min-width:640px) and (max-width:1240px){.page main:has(.sheet){padding-top:62px}.sheet{min-height:calc(100vh - 78px - clamp(110px,17vh,165px))}}
 .sheet h1,.sheet h2,.sheet h3{font-family:inherit;color:inherit;text-shadow:none;letter-spacing:0;font-variant:normal;margin:0}
 .sheet h1{font-size:1.3em;font-weight:700;line-height:1.2;text-align:center}.sheet p{margin:0;font:inherit;text-shadow:none;max-width:none}
 .sheet .ways{display:flex;justify-content:center;gap:16px;margin:4px 0 14px}.ways a{display:block;padding:4px;line-height:0}.ways svg{fill:#0a4a8f}.sheet a{color:#0a4a8f;text-decoration:none}.sheet a:hover{text-decoration:underline}
@@ -164,7 +174,7 @@ footer mark{text-decoration-color:#ffb38f}
 .sub{clear:both}.sub>summary{padding:4px 0 3px}.sheet h3{font-size:1em;font-weight:700;line-height:1.3}.sub>div{padding:4px 0 7px}.sheet .shy{font-weight:400;border-bottom:0;padding:2px 0;color:#0a4a8f}.sheet .ask .note{margin:0}
 /* the platform runs across the whole screen, under the page and the globe */
 
-@media(max-width:639px){.page main:has(.sheet){padding:58px 12px 34px}.sheet{width:auto;min-height:0;margin:auto;font-size:16px;padding:28px 18px 44px}}
+@media(max-width:639px){.page main:has(.sheet){padding:58px 12px calc(var(--strip) + 34px)}.sheet{width:auto;min-height:0;margin:auto;font-size:16px;padding:28px 18px 44px}}
 
 @media(max-width:560px){.sheet ol>li{grid-template-columns:1fr}.sheet .l br{display:none}.sheet .l b+br{display:none}.sheet .l b{margin-right:.5em}.sheet ul{text-align:left}.sheet summary{min-height:34px}}
 @media(prefers-reduced-motion:reduce){.sheet details::details-content{transition:none}}
@@ -235,17 +245,6 @@ html,html *{cursor:var(--wand)!important}.wand,.wand *{cursor:none!important}
   html{scroll-behavior:auto}.rain path,.js .draw path,.up{animation:none}.rain path{stroke-dasharray:none;opacity:.5}
 }
 @media print{.art,.draft,#wand,#magic,body::before,.sky,.meander{display:none}footer{color:inherit;min-height:0}}
-/* the two places on the CV's globe */
-.spot{position:fixed;z-index:0;width:0;height:0;pointer-events:none}
-.spot::before{content:"";position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 .75px var(--ink);transition:scale .3s}
-.spot::after{content:"";position:absolute;left:-24px;top:-24px;width:48px;height:48px;opacity:0;scale:.3;transition:opacity .35s,scale .45s;
-  background:conic-gradient(from -4deg,var(--dot) 8deg,#0000 8deg 90deg,var(--dot) 90deg 98deg,#0000 98deg 180deg,var(--dot) 180deg 188deg,#0000 188deg 270deg,var(--dot) 270deg 278deg,#0000 278deg),radial-gradient(#fff6d0 8%,var(--dot) 24%,#0000 66%);
-  -webkit-mask:radial-gradient(#000 12%,#0009 34%,#0000 68%);mask:radial-gradient(#000 12%,#0009 34%,#0000 68%)}
-.spot.lit{z-index:2}.spot.lit::before{scale:1.5;z-index:1}.spot.lit::after{opacity:1;scale:1;animation:shine 1.5s .45s ease-in-out infinite alternate}
-@keyframes shine{to{scale:1.3;opacity:.75}}
-@media(prefers-reduced-motion:reduce){.spot.lit::after{animation:none}}
-@media(max-width:999px){.spot.lit{z-index:0}.spot::after{scale:.2}.spot.lit::after{scale:.9;animation:none;opacity:.8}}
-@media print{.spot{display:none}}
 .shy{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-bottom:1.5px solid;border-radius:0;margin-top:9px;padding:0 0 1px;cursor:inherit}.ask .note{display:block;margin-top:6px}.ask .note:not(:empty){animation:tell .35s ease}@keyframes tell{from{opacity:0;translate:-6px 0}}@media(prefers-reduced-motion:reduce){.ask .note{animation:none!important}}.face{white-space:nowrap;font-weight:700;letter-spacing:.06em}.page h2 .one{white-space:nowrap}
 /* the page title, kept for screen readers and search only */
 .page h1.unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

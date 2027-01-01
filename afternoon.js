@@ -197,8 +197,8 @@ return { size, see(v) { seen = v; }, at(h, d = 0) { g = h; e = d; draw(); }, inf
 }
 
 const load = async base => Promise.all(['blue', 'ochre', 'rose', 'sun'].map(async n => {
-  if (!inWorker) return new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = `art/${n}.webp?v=7f0e1a62`; });
-  const r = await fetch(new URL(`art/${n}.webp?v=7f0e1a62`, base)); if (!r.ok) throw new Error(n); return createImageBitmap(await r.blob());
+  if (!inWorker) return new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = `art/${n}.webp?v=f07ae4d6`; });
+  const r = await fetch(new URL(`art/${n}.webp?v=f07ae4d6`, base)); if (!r.ok) throw new Error(n); return createImageBitmap(await r.blob());
 }));
 
 if (inWorker) {
