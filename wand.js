@@ -89,6 +89,6 @@ addEventListener('click', e => {
 
 // The whiplash code is not public yet: its "View on GitHub" answers with a line instead of a link
 for (const b of document.querySelectorAll('.shy')) b.addEventListener('click', () => {
-  const said = b.parentElement.querySelector('.note'), on = !said.firstChild;
+  const said = b.parentElement.querySelector(':scope > .note'), on = !said.firstChild;
   said.innerHTML = on ? 'Manuscript in preparation, so I can’t share much&nbsp;<span class="face">:|</span>' : ''; b.setAttribute('aria-expanded', on);
 });
