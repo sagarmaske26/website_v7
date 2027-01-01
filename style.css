@@ -126,8 +126,8 @@ footer mark{text-decoration-color:#ffb38f}
 .page{position:relative}
 .page main{position:relative;z-index:1}
 /* the drawing is the background: it stays still, softer where the text lies over it */
-#weather{position:fixed;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(90deg,rgba(0,0,0,.34) 46%,#000 68%);mask:linear-gradient(90deg,rgba(0,0,0,.34) 46%,#000 68%)}
-@media(max-width:999px){#weather{-webkit-mask:none;mask:none;opacity:.36}}
+#weather{position:fixed;inset:0;width:100%;height:100%}
+@media(max-width:999px){#weather{opacity:.36}}
 /* the CV's globe is a still picture: 1100 by 1060 units, its centre at 550, 500 and its radius 400 (source/globe_picture.cjs). orbit.js flies over it */
 #globe{--u:calc(min(36vh,31vw)/408);position:fixed;z-index:0;left:calc(66vw - 550*var(--u));top:calc(44.5vh - 500*var(--u));width:calc(1100*var(--u));height:calc(1060*var(--u));max-width:none;pointer-events:none}
 /* the clouds are one painted strip that the browser slides along, and the small cyclone one picture that it turns: nothing is drawn again. They move in small steps, ten a second */
@@ -140,6 +140,9 @@ footer mark{text-decoration-color:#ffb38f}
 @media(max-width:639px){#globe{--u:calc(min(48vw,40vh)/408);left:calc(50vw - 550*var(--u));top:calc(52vh - 500*var(--u));opacity:.36}#sky{display:none}#orbit,#lap,#sat{z-index:0;opacity:.5}}
 /* the darker edges go under the moving drawings here, so that the browser need not blend them again for every one */
 body:has(.sheet)::before{display:none}main:has(.sheet)::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 min(16vw,190px) rgba(104,60,20,.36)}
+/* while the CV is not scrolled (sheet.js sets .rest), nothing still is pinned to the window: then the browser keeps paper, globe, text and edges as one picture */
+.rest #globe,.rest #lap{position:absolute}.rest main:has(.sheet)::after{position:absolute;inset:0 0 auto;height:100vh}.rest .foot{position:absolute;bottom:auto;top:calc(100vh - var(--strip));z-index:2}
+body:has([data-kind=cyclone])::before{z-index:-1}
 .page main,.page nav{text-shadow:0 0 5px #ecd7b2,0 0 9px #ecd7b2,0 0 14px #ecd7b2}
 .page main{min-height:100vh;min-height:100svh;max-width:1100px;margin:auto;padding:120px max(20px,2.4vw) 80px}
 .page h1{font-size:clamp(44px,6vw,72px);line-height:1.05}

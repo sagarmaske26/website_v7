@@ -125,7 +125,10 @@ function waterspout() {
   for (let i = 0; i < 4; i++) { const w = 205 - i * 26, x = (i % 2 ? 24 : -16); pen(c, Array.from({ length: 12 }, (_, j) => [x - w + j * w / 5.5, 7 - i * 5]), 1.5, { id: 1300 + i, wob: .8, a: .75 * cloud }); }
 }
 
-function draw() { if (!W) return; flat(c); c.globalAlpha = 1; c.clearRect(0, 0, W, H); ({ cyclone, waterspout })[kind](); }
+function draw() { if (!W) return; flat(c); c.globalAlpha = 1; c.clearRect(0, 0, W, H); ({ cyclone, waterspout })[kind]();
+  if (W < 1000) return;                                                // paler under the text. (As a mask in the style sheet the browser had to work it out again for every frame.)
+  flat(c); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; const pale = c.createLinearGradient(W * .46, 0, W * .68, 0); pale.addColorStop(0, 'rgba(0,0,0,.34)'); pale.addColorStop(1, '#000'); c.fillStyle = pale; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+}
 let seen = true, last = 0, due = 0, frames = 0, beat = 0;              // drawn 15 times a second, on the same clock as the small animations
 const again = globalThis.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
 function tick(t) {

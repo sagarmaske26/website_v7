@@ -76,7 +76,7 @@ if (inWorker) { let show; onmessage = ({ data: m }) => { if (m.canvas) show = pl
 else {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, globe = document.getElementById('globe'); let canvas = document.getElementById('orbit'), tell = () => {}, U = 1, glide = null;
   // the dotted orbit, which grows behind the satellite on its first lap, and the satellite itself
-  const wrap = document.createElement('div'); wrap.id = 'lap'; wrap.setAttribute('aria-hidden', 'true'); canvas.before(wrap);
+  const wrap = document.createElement('div'); wrap.id = 'lap'; wrap.setAttribute('aria-hidden', 'true'); document.getElementById('sky').before(wrap);
   wrap.innerHTML = '<svg viewBox="-450 -320 900 640"><path/><path/></svg>'; const [far, over] = wrap.querySelectorAll('path'), sat = document.createElement('canvas'); sat.id = 'sat'; sat.setAttribute('aria-hidden', 'true'); canvas.after(sat);
   const trace = long => {                                              // one path beside the globe and over it, a fainter one over the CV
     const d = ['', '']; let was = -1; for (let i = 0, n = Math.ceil(long / .05); i <= n; i++) { const [x, y, z] = orbit(JOIN - long * i / n), which = z < 0 && Math.hypot(x, y) < BALL + 9 ? -1 : x < 0 && globe.clientWidth && innerWidth >= 640 ? 1 : 0; if (which >= 0) d[which] += `${which === was ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; was = which; }

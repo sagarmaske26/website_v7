@@ -4,6 +4,7 @@
 const sheet = document.querySelector('.sheet'), gap = sheet.querySelector('.sec'), all = [...sheet.querySelectorAll('details')], kept = new Set();
 let over = [], shut = null, timer, slack = 0, run = 0, hold = null, mouse = 0;
 addEventListener('pointermove', e => { mouse = e.clientY; }, { passive: true });
+const rest = () => document.documentElement.classList.toggle('rest', scrollY < 1); rest(); addEventListener('scroll', rest, { passive: true });      // see .rest in style.css
 document.documentElement.style.overflowAnchor = 'none';
 const chain = el => { const out = []; for (let d = el?.closest?.('details'); d && sheet.contains(d); d = d.parentElement.closest('details')) out.push(d); return out; };
 function show() { for (const d of all) { const want = kept.has(d) || over.includes(d) && d !== shut; if (d.open !== want) d.open = want; d.classList.toggle('kept', kept.has(d)); } }
