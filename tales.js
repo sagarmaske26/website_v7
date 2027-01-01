@@ -1,13 +1,15 @@
 // Small ink animations along the foot of each page: <canvas class="tale" data-tale="duel">, "broom" or "platform".
 // The figures are our own drawings of a young wizard and a dark wizard. The owl on the Contact page is in owl.js.
+// They are drawn in a background worker, so clicking and scrolling never wait for them. A browser that can't do that draws them in the page.
 {
+const inWorker = typeof document === 'undefined';
 const INK = '#2a1c14', PALE = '#f1e4c6', GOLD = '#e0a02c', GREEN = '#3f8a5c', RUST = '#b5532a', TAU = Math.PI * 2;
 const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 const hash = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, HIGH = 170;
+const HIGH = 170, again = globalThis.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
 
-for (const canvas of document.querySelectorAll('canvas.tale')) {
-  const c = canvas.getContext('2d'); let W = 0, S = 1, time = 0;     // W is the width in drawing units; the strip is always 170 units high
+function play(canvas, kind, calm) {
+  let c = canvas.getContext('2d'), W = 0, S = 1, time = 0;     // W is the width in drawing units; the strip is always 170 units high
   const shape = (d, fill, line = INK, w = 1.5) => { const p = new Path2D(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (line) { c.strokeStyle = line; c.lineWidth = w; c.stroke(p); } };
   const disc = (x, y, r, fill, line = INK, w = 1.4) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = w; c.stroke(); } };
   const at = (x, y, turn, flip, draw) => { c.save(); c.translate(x, y); c.rotate(turn); c.scale(flip, 1); draw(); c.restore(); };
@@ -68,15 +70,10 @@ for (const canvas of document.querySelectorAll('canvas.tale')) {
   // They fight on and on, and the point where the spells meet follows the cursor. Only a click on the dark wizard ends it
   // (the rest of the story then plays once and the fight begins again). A click on the young one just earns a remark.
   const fight = { t: 0, was: null, slain: false, m: .5, y: 0, said: -9, mouse: null, L: 0, R: 0 };
-  if (canvas.dataset.tale === 'duel' && !calm) {
-    const spot = e => { const r = canvas.getBoundingClientRect(), k = HIGH / r.height; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
-    for (const n of ['pointermove', 'pointerdown']) addEventListener(n, e => { fight.mouse = spot(e); }, { passive: true });
-    document.addEventListener('mouseleave', () => { fight.mouse = null; });
-    addEventListener('click', e => {
-      if (e.target.closest('a')) return; const [x, y] = spot(e), on = at => Math.abs(x - at) < 36 && y > 40 && y < 164;
-      if (on(fight.R) && fight.t < 6) fight.slain = true; else if (on(fight.L) && fight.t < 10) fight.said = time;
-    });
-  }
+  const poke = ([x, y]) => {
+    const on = at => Math.abs(x - at) < 36 && y > 40 && y < 164;
+    if (on(fight.R) && fight.t < 6) fight.slain = true; else if (on(fight.L) && fight.t < 10) fight.said = time;
+  };
   function duel() {
     const half = Math.min(Math.max(205, W * .3), W / 2 - 62), L = W / 2 - half, R = W / 2 + half, far = W - L + 170, D = 1 + far / 330, T = 11.2 + D + 1.3;
     const dt = fight.was === null || time < fight.was ? 0 : time - fight.was; fight.was = time; fight.L = L; fight.R = R; fight.t += dt;
@@ -194,6 +191,16 @@ for (const canvas of document.querySelectorAll('canvas.tale')) {
   // A bank of steam drawn as one cloud: every puff's edge first, then every puff. Each is [x, y, r].
   const steam = puffs => { puffs = puffs.filter(p => p[2] > 3.2); c.fillStyle = INK; for (const [x, y, r] of puffs) { c.beginPath(); c.arc(x, y, r + 1.3, 0, TAU); c.fill(); } puffs.forEach(([x, y, r], i) => disc(x, y, r, i % 4 ? PALE : '#eadbb9', null)); puffs.forEach(([x, y, r], i) => { if (i * 7 % 5 || r < 7) return; c.beginPath(); c.arc(x, y, r * .72, 3.5, 5.3); c.strokeStyle = 'rgba(42,28,20,.4)'; c.lineWidth = 1; c.stroke(); }); };
 
+  // Parts that never move are drawn once, on sheets of their own, and then only laid down: [left, top, width, height].
+  const sheets = {};
+  function once(name, [x, y, w, h], paint) {
+    const x0 = Math.floor(x * S), y0 = Math.floor(y * S), key = [W, S, x0].join(); let s = sheets[name];
+    if (!s || s.key !== key) {
+      s = sheets[name] = { key, k: inWorker ? new OffscreenCanvas(1, 1) : document.createElement('canvas') }; s.k.width = Math.ceil(w * S) + 1; s.k.height = Math.ceil(h * S) + 1;
+      const keep = c; c = s.k.getContext('2d'); c.setTransform(S, 0, 0, S, -x0, -y0); c.lineCap = c.lineJoin = 'round'; paint(); c = keep;
+    }
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(s.k, x0, y0); c.restore();
+  }
   function platform() {
     const wall = Math.round(Math.min(400, Math.max(165, W * .39))), L = wall - 21, R = wall + 21, v = 135, K = .7, cars = Math.min(9, Math.max(1, Math.ceil(((W - R - 340) / K - 262) / 134) + 1)), long = (262 + 134 * (cars - 1)) * K, back0 = W - long - 14, pull = 23 * Math.max(1, long / 420);
     // he walks up, stops before the wall (S), looks about for a while, and then runs at it
@@ -203,14 +210,18 @@ for (const canvas of document.querySelectorAll('canvas.tale')) {
     const pace = Math.max(.5 * (1 - ss(Ta - .25, Ta, t)), ss(T0, T0 + .25, t) * (1 - ss(T0 + cruise - .1, T1, t)), walk ? .5 * ss(T2, T2 + .4, t) * (1 - ss(T3 - .5, T3, t)) : 0), tc = T0 + (R - 120 - S) / v + .2;      // the steam starts to lift as the trolley comes through
     const u = t - Ta, side = (a, b) => ss(a, a + .22, u) - ss(b, b + .22, u), turn = 1 - 2 * (side(.95, 1.75) + side(2.4, 3.5)), scratch = side(2.5, 3.45) < .02 ? 0 : side(2.5, 3.45);                              // right, left, right, left again with a scratch of the head
     const aboard = t > T3 + 1.5, go = Math.max(0, t - T4), gone = pull * go * go, again = ss(T - 1.5, T - .5, t);      // the steam starts to lift as the trolley comes through
+    once('back', [0, 0, W, 170], () => {
     shape(`M0 24H${W}M0 29H${W}`, null, 'rgba(42,28,20,.4)', 1); for (let i = 0; i < W / 22; i++) shape(`M${i * 22} 29l11 -5l11 5`, null, 'rgba(42,28,20,.3)', .8);
     for (let p = L - 78; p > -10; p -= 132) { shape(`M${p} 140V44M${p - 15} 29C${p - 12} 38 ${p - 4} 40 ${p} 48C${p + 4} 40 ${p + 12} 38 ${p + 15} 29`, null, 'rgba(42,28,20,.5)', 2.2); }
     { const p = L - 40; if (p > 24) { shape(`M${p} 24v9`, null, INK, 1.5); disc(p, 45, 12, PALE, INK, 1.8); shape(`M${p} 45l0 -8M${p} 45l-6.500 -2`, null, INK, 1.6); disc(p, 45, 1.3, INK, null); for (let i = 0; i < 12; i++) shape(`M${p + 9 * Math.cos(i * TAU / 12)} ${45 + 9 * Math.sin(i * TAU / 12)}l${1.8 * Math.cos(i * TAU / 12)} ${1.8 * Math.sin(i * TAU / 12)}`, null, INK, .8); } }
-    c.save(); c.beginPath(); c.rect(R - 4, 0, W, 170); c.clip();
     const g = c.createLinearGradient(R, 0, W, 0); g.addColorStop(0, 'rgba(236,170,80,.32)'); g.addColorStop(1, 'rgba(236,170,80,.06)'); c.fillStyle = g; c.fillRect(R, 29, W - R, 121);
+    });
+    c.save(); c.beginPath(); c.rect(R - 4, 0, W, 170); c.clip();
     const d = again > 0 ? 0 : gone; c.globalAlpha = again > 0 ? ss(.75, 1, again) : 1;                                              // the train, further off and so smaller
     if (c.globalAlpha > 0 && d < long + 200) at(0, 133 - 149 * K, 0, 1, () => { c.scale(K, K); train((back0 + d) / K, d / K, aboard && !again ? ss(T3 + 1.7, T3 + 2.2, t) : 0, time, cars); }); c.globalAlpha = 1; c.restore();
+    once('floor', [0, 130, W, 31], () => {
     shape(`M0 132H${W}V150H0Z`, '#e3cb9f', null); shape(`M0 132H${W}`, null, INK, 1.2); shape(`M0 150H${W}V158H0Z`, '#d2b78a', INK, 1.4); for (let i = 0; i < W / 26; i++) shape(`M${i * 26 + 9} 150v8M${i * 26 + 16} 132l-7 18`, null, 'rgba(42,28,20,.3)', .8);
+    });
     const span = Math.max(back0 + 120, W - 70) - R - 40, sets = Math.max(1, Math.round(span / 400)), some = W - R < 330 ? CROWD.filter((_, i) => i < 10 && i % 2 === 0 || i === 3 || i === 11) : Array.from({ length: sets }, (_, s) => CROWD.map((p, i) => { const o = CROWD[(i + s * 4) % 13]; return [(p[0] * .94 + s) / sets, p[1], p[2], s % 2 ? -p[3] : p[3], o[4], p[5], p[6], p[7], p[8]]; })).flat(), farewell = ss(T4 - .5, T4 + .3, t) * (1 - ss(T - 2.2, T - 1.7, t)), hello = ss(T1 + .5, T1 + .9, t) * (1 - ss(T1 + 2, T1 + 2.4, t));
     const hide = i => 1 - ss(0, 1, (t - tc - .25 - (W > 900 ? 2.3 : 1.5) * i) / 1.1) + ss(0, 1, (t - T + 1.9 - .5 * (1 - i)) / .9), feet = 149, size = mix(1, .86, on), heroY = mix(feet, 143, on);
     const queue = some.map((p, n) => [135 + 11 * p[1], () => person(p, R + 40 + p[0] * span, 135 + 11 * p[1], n, p[7] === 'witch' ? Math.max(farewell, hello) : n % 3 === 1 ? 0 : farewell)]);
@@ -221,6 +232,7 @@ for (const canvas of document.querySelectorAll('canvas.tale')) {
     if (touch > 0 && x > L - 118 && !aboard) { c.save(); c.beginPath(); c.rect(R - 3, 0, W, 170); c.clip(); runner(x, pace, roll, heroY, size, turn, scratch); c.restore(); }              // he comes out in front of the steam
     // the wall, its bricks rippling while someone is inside it
     if (touch > 0) for (const [e, s] of [[L, -1], [R, 1]]) { const k = c.createRadialGradient(e, 112, 0, e, 112, 46); k.addColorStop(0, `rgba(255,226,140,${.9 * touch})`); k.addColorStop(1, 'rgba(255,190,80,0)'); c.fillStyle = k; c.beginPath(); c.ellipse(e, 112, 30, 46, 0, 0, TAU); c.fill(); for (let i = 0; i < 3; i++) { const u = (time * 1.5 + i / 3) % 1; c.globalAlpha = touch * (1 - u); c.beginPath(); c.ellipse(e, 112, 5 + 17 * u, 12 + 32 * u, 0, s < 0 ? Math.PI / 2 : -Math.PI / 2, s < 0 ? Math.PI * 1.5 : Math.PI / 2); c.lineWidth = 1.5; c.strokeStyle = '#b8701a'; c.stroke(); c.globalAlpha = 1; } }
+    const bricks = () => {
     const wave = y => touch * 3.2 * Math.sin(y * .16 - time * 13) * Math.exp(-(((y - 112) / 34) ** 2)), edge = (e, a, b) => { let d = ''; for (let i = 0; i <= 22; i++) { const y = mix(a, b, i / 22); d += `L${(e + wave(y)).toFixed(1)} ${y.toFixed(1)}`; } return d; }, face = 'M' + edge(L, 32, 156).slice(1) + edge(R, 156, 32) + 'Z';
     shape(face, '#b36a4b', INK, 2); c.save(); c.clip(new Path2D(face));
     for (let r = 0; r < 16; r++) { const y = 32 + r * 7.8, w = wave(y + 4); for (let k = -1; k < 4; k++) { const a = L + k * 14 + (r % 2 ? 7 : 0) + w; shape(`M${a} ${y}h14v7.8h-14Z`, ['#b36a4b', '#a65d40', '#bf7a58', '#9c563c'][Math.floor(hash(r * 7 + k) * 4)], 'rgba(60,30,18,.75)', .9); } } c.fillStyle = 'rgba(42,28,20,.2)'; c.fillRect(R - 9, 30, 14, 130); c.restore();
@@ -228,19 +240,53 @@ for (const canvas of document.querySelectorAll('canvas.tale')) {
     // the platform's number, on a small enamel sign
     disc(wall, 60, 18.5, '#f9efd6', INK, 1.8); disc(wall, 60, 15.6, null, '#8f2a1a', 1.3); c.fillStyle = '#20130b'; c.textAlign = 'center'; c.font = '700 27px "Times New Roman", Times, serif';
     c.fillText('9', wall - 5.5, 69); c.font = '700 12.5px "Times New Roman", Times, serif'; c.fillText('3', wall + 7, 58.5); c.fillText('4', wall + 7, 71); shape(`M${wall + 3} 60.400h8`, null, '#20130b', 1.3); c.textAlign = 'start';
+    };
+    if (touch > 0) bricks(); else once('wall', [L - 9, 20, 62, 142], bricks);
     // one more puff as he climbs in
     const puff = ss(T3 + .5, T3 + 1.3, t) * (1 - ss(T3 + 1.7, T3 + 2.7, t)); if (puff > 0) { const P = []; for (let i = 0; i < 22; i++) { const a = hash(i + 2); P.push([door - 22 + a * 112 + 4 * Math.sin(time * 1.5 + i), 142 - hash(i + 31) * 66 - 18 * ss(T3 + 1.3, T3 + 2.7, t), (9 + 11 * hash(i + 60)) * ss(a * .35, .65 + a * .35, puff)]); } steam(P); }
   }
 
-  const tales = { duel, broom, platform }, draw = () => { if (!W) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.lineCap = c.lineJoin = 'round'; tales[canvas.dataset.tale](); };
-  const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!w) return; canvas.width = w * d; canvas.height = h * d; S = h * d / HIGH; W = w * d / S; draw(); };
-  let beat = 0;                                                        // the platform and the broom are drawn 30 times a second, in the same moments as the owl and the weather
-  const still = { duel: 5, broom: 2.4, platform: 13 }[canvas.dataset.tale]; time = calm ? still : 0;
-  new ResizeObserver(size).observe(canvas); size();
-  canvas.fight = fight; canvas.at = t => { time = t; draw(); };                            // for checking a single moment
-  if (calm) continue;
-  let seen = false, last = 0, running = false;
-  const tick = t => { if (!seen) { running = false; return; } if (canvas.dataset.tale !== 'duel' && Math.floor((performance.timeOrigin + t) / 33.34) === beat) { requestAnimationFrame(tick); return; } beat = Math.floor((performance.timeOrigin + t) / 33.34); time += Math.min(.05, (t - last) / 1000); last = t; draw(); requestAnimationFrame(tick); };
-  new IntersectionObserver(([v]) => { seen = v.isIntersecting; if (seen && !running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }).observe(canvas);
+  const draw = () => { if (!W) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.lineCap = c.lineJoin = 'round'; ({ duel, broom, platform })[kind](); };
+  const still = { duel: 5, broom: 2.4, platform: 13 }[kind]; time = calm ? still : 0;
+  let seen = false, last = 0, running = false, beat = 0;
+  const tick = t => {                                                  // 30 drawings a second, in the same moments as the owl and the weather
+    if (!seen) { running = false; return; } again(tick); const now = Math.floor((performance.timeOrigin + t) / 33.34); if (now === beat) return;
+    beat = now; time += Math.min(.05, Math.max(0, t - last) / 1000); last = t; draw();
+  };
+  return {
+    size(w, h, d) { if (!w) return; canvas.width = w * d; canvas.height = h * d; S = h * d / HIGH; W = w * d / S; draw(); },
+    see(v) { seen = v; if (seen && !running && !calm) { running = true; last = performance.now(); again(tick); } },
+    mouse(p) { fight.mouse = p; }, poke, at(t) { time = t; draw(); },
+  };
+}
+
+if (inWorker) {
+  let show;
+  onmessage = ({ data: m }) => {
+    if (m.canvas) {
+      show = play(m.canvas, m.kind, m.calm);
+      if (m.kind === 'duel' && globalThis.FontFace) { const f = new FontFace('Garamond', `url(${m.base}fonts/cormorant-garamond-latin-700-normal.woff2)`, { weight: '700' }); f.load().then(() => self.fonts.add(f)).catch(() => {}); }   // for the one word he says
+    }
+    if (m.w) show.size(m.w, m.h, m.d); for (const k of ['see', 'mouse', 'poke', 'at']) if (k in m) show[k](m[k]);
+  };
+} else {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, src = document.currentScript.src, base = src ? new URL('.', src).href : '';
+  for (let canvas of document.querySelectorAll('canvas.tale')) {
+    const kind = canvas.dataset.tale, box = () => ({ w: canvas.clientWidth, h: canvas.clientHeight, d: Math.min(2, devicePixelRatio || 1) }); let tell, inView = true;
+    const sized = new ResizeObserver(() => tell(box())), shown = new IntersectionObserver(([v]) => { inView = v.isIntersecting; tell({ see: inView && !document.hidden }); });
+    const watch = () => { sized.disconnect(); shown.disconnect(); sized.observe(canvas); shown.observe(canvas); canvas.at = t => tell({ at: t }); };      // at: for checking a single moment
+    const here = () => { const show = play(canvas, kind, calm); tell = m => { if (m.w) show.size(m.w, m.h, m.d); for (const k of ['see', 'mouse', 'poke', 'at']) if (k in m) show[k](m[k]); }; tell(box()); watch(); };
+    try {
+      const worker = new Worker(document.currentScript.src), off = canvas.transferControlToOffscreen();
+      worker.onerror = () => { worker.terminate(); const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; here(); };
+      worker.postMessage({ canvas: off, kind, calm, base, ...box() }, [off]); tell = m => worker.postMessage(m); canvas.inWorker = true; watch();
+    } catch { here(); }
+    document.addEventListener('visibilitychange', () => tell({ see: inView && !document.hidden }));
+    if (kind !== 'duel' || calm) continue;
+    const spot = e => { const r = canvas.getBoundingClientRect(), k = HIGH / r.height; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+    for (const n of ['pointermove', 'pointerdown']) addEventListener(n, e => tell({ mouse: spot(e) }), { passive: true });
+    document.addEventListener('mouseleave', () => tell({ mouse: null }));
+    addEventListener('click', e => { if (!e.target.closest('a')) tell({ poke: spot(e) }); });
+  }
 }
 }
