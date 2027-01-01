@@ -1,4 +1,4 @@
-// One afternoon cloud, redrawn in ink and watercolour. It grows, spreads, rains and fades, then a new day begins, without end.
+// One afternoon cloud, redrawn in ink and watercolour. It grows, spreads, rains and fades, then returns to daylight.
 // Lengths are in "sketch units": the cloud base is y = 0, up is positive, and the sea starts at y = -SEA.
 {
 // The drawing runs in a worker of its own, so the wand and the page never wait for it. Without one it runs here.
@@ -12,18 +12,29 @@ const hash = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v 
 const ready = i => !!i, layerCanvas = () => inWorker ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
 
 // g is the hour, 0 at noon and 1 at sunset. e runs from 0 to 1 while the old cloud drifts off and the sun comes round.
-let g = calm ? .66 : .06, e = 0, clock = 0, W = 0, H = 0, D = 1, S = 1, half = 0, X0 = 0, Y0 = 0, deep = 78;
+let g = calm ? .66 : .26, e = 0, clock = 0, W = 0, H = 0, D = 1, S = 1, half = 0, X0 = 0, Y0 = 0, deep = 78;
 const mass = layerCanvas(), ink = layerCanvas(), tone = layerCanvas();
 const M = mass.getContext('2d'), I = ink.getContext('2d'), Tn = tone.getContext('2d');
 
+let pixelRatio, left, top;
 function size(w, h, d) {
-  W = w; H = h; if (!W) return; D = Math.min(1.5, d || 1, Math.sqrt(2.4e6 / (W * H)));
-  for (const k of [canvas, mass, ink, tone]) { k.width = W * D; k.height = H * D; }
-  S = Math.min(W / 720, (.8 * H - 66) / 556);   // the cloud stays below the menu
-  deep = Math.max(78, .2 * H / S); half = W / 2 / S; X0 = W / 2 - (half < 480 ? 55 : 40) * S; Y0 = H - (SEA + deep) * S; draw();
+  if (!w || !h || (W === w && H === h && d === pixelRatio)) return;
+  pixelRatio = d;
+  W = w; H = h; if (!W) return; D = Math.min(w < 640 ? 1.25 : 1.5, d || 1, Math.sqrt(680000 / (W * H)));
+  canvas.width = W * D; canvas.height = H * D;
+  S = Math.min(W / (W > 900 ? 1060 : 720), (.8 * H - 66) / 556);   // the cloud stays below the menu
+  deep = Math.max(78, .2 * H / S); half = W / 2 / S; X0 = W * (W > 900 ? .63 : .5) - (half < 480 ? 55 : 40) * S; Y0 = H - (SEA + deep) * S;
+  // Crop the three working layers to the cloud and rain envelope, in device pixels.
+  left = Math.max(0, Math.floor(D * (X0 - 410 * S)));
+  top = Math.max(0, Math.floor(D * (Y0 - 485 * S)));
+  for (const k of [mass, ink, tone]) {
+    k.width = Math.min(canvas.width, Math.ceil(D * (X0 + 570 * S))) - left;
+    k.height = Math.min(canvas.height, Math.ceil(D * (Y0 + (SEA + 18) * S))) - top;
+  }
+  draw();
 }
-const place = k => k.setTransform(D * S, 0, 0, -D * S, D * X0, D * Y0);
-const flat = k => k.setTransform(D, 0, 0, D, 0, 0);
+const place = k => k.setTransform(D * S, 0, 0, -D * S, D * X0 - (k === c ? 0 : left), D * Y0 - (k === c ? 0 : top));
+const flat = k => k.setTransform(D, 0, 0, D, k === c ? 0 : -left, k === c ? 0 : -top);
 
 // A pen line: thin where it starts and ends, never quite steady.
 function pen(k, p, w, { a = .92, col = INK, wob = 1, id = 0, t0 = .35, t1 = .2 } = {}) {
@@ -63,6 +74,7 @@ function heaps() {
   for (let k = 0; k < 5; k++) add((k - 2) * mix(1.75, 1.3, ss(.1, .5, g)) + Math.sin(k * 4) * .35, .2, (.44 + .26 * Math.sin(k * 2.7 + 1) ** 2) * mix(.95, 1.4, ss(.1, .6, g)), 30 + k, 1 - fade);
   return out.map(([x, y, r, id]) => ({ x: x * U, y: y * U, r: r * U, id })).sort((a, b) => b.y - a.y);
 }
+const outlines = new Map();
 const scallop = (p, a, k) => { const r = p.r * (1 + .06 * Math.abs(Math.sin(a * 4.5 + p.id)) + k * .01); return [p.x + r * Math.cos(a), p.y + r * Math.sin(a)]; };
 
 function anvil() {
@@ -88,8 +100,8 @@ function drawSky() {
   c.globalAlpha = 1;
   if (ready(sun)) {                                                  // the sun sinks from high on the right into the sea
     const d = 200 * S, sea = Y0 + SEA * S, noon = Math.max(H * .25, 60 + d / 2);
-    let x = X0 + mix(half * .62, half * .74, g) * S, y = mix(noon, sea + d * .55, g ** 1.7);
-    if (e > 0) { const k = ss(.12, 1, e); x = X0 + mix(-half * .86, half * .62, k) * S; y = mix(sea + d * .55, noon, Math.sin(k * Math.PI / 2)); }   // next morning
+    let x = W * .5 - 40 * S + mix(half * .62, half * .74, g) * S, y = mix(noon, sea + d * .55, g ** 1.7);
+    if (e > 0) { const k = ss(.12, 1, e); x = W * .5 - 40 * S + mix(-half * .86, half * .62, k) * S; y = mix(sea + d * .55, noon, Math.sin(k * Math.PI / 2)); }   // next morning
     c.save(); c.beginPath(); c.rect(0, 0, W, Y0 + SEA * S); c.clip(); c.translate(x, y); c.rotate(calm ? 0 : clock * .02); c.drawImage(sun, -d / 2, -d / 2, d, d); c.restore();
   }
 }
@@ -136,11 +148,20 @@ function drawCloud() {
     }
   };
   const puff = p => {
-    const ring = Array.from({ length: 25 }, (_, i) => scallop(p, i / 24 * TAU, 0));
+    // Cache each puff's unit contour. Only its centre and radius change.
+    if (!outlines.has(p.id)) {
+      const unit = { x: 0, y: 0, r: 1, id: p.id };
+      outlines.set(p.id, {
+        ring: Array.from({ length: 25 }, (_, i) => scallop(unit, i / 24 * TAU, 0)),
+        rim: Array.from({ length: 14 }, (_, i) => scallop(unit, Math.PI * mix(-.03, 1.03, i / 13), 0))
+      });
+    }
+    const shape = outlines.get(p.id), scale = ([x, y]) => [p.x + x * p.r, p.y + y * p.r];
+    const ring = shape.ring.map(scale);
     M.fillStyle = '#000'; I.globalCompositeOperation = 'destination-out'; I.globalAlpha = 1;
     for (const k of [M, I]) { k.beginPath(); ring.forEach((q, i) => i ? k.lineTo(...q) : k.moveTo(...q)); k.closePath(); k.fill(); }
     I.globalCompositeOperation = 'source-over';
-    const n = 13; pen(I, Array.from({ length: n + 1 }, (_, i) => scallop(p, Math.PI * mix(-.03, 1.03, i / n), 0)), 2.5, { id: p.id, a: .95 - .5 * fade * hash(p.id) });
+    pen(I, shape.rim.map(scale), 2.5, { id: p.id, a: .95 - .5 * fade * hash(p.id) });
     const rows = 4;                                   // shade on the side away from the sun
     for (let j = 1; j <= rows; j++) { const r = p.r * (1 - j * .13), a0 = Math.PI * (.72 + .03 * j), a1 = Math.PI * (1.08 + .02 * j); pen(I, [0, 1, 2, 3, 4, 5].map(i => { const a = mix(a0, a1, i / 5); return [p.x + r * Math.cos(a), p.y + r * Math.sin(a)]; }), 1.3, { id: p.id + j * 1000, a: (.8 - .4 * fade) * (j > 2 ? ss(20, 34, p.r) : ss(6, 14, p.r)) }); }
   };
@@ -162,7 +183,7 @@ function drawCloud() {
   layer(rose, [[0, yt - 60 * S, 0, yb], [0, 1], [1, .5]], .8 * fade, X0 - 330 * S, yt - 60 * S, 900 * S, yb - yt + 90 * S);
   layer(ochre, [[xa, 0, X0 + 420 * S, 0], [.3, 0], [1, 1]], .85 * late, X0 - 300 * S, yt - 60 * S, 900 * S, yb - yt + 120 * S);
   const show = ss(0, .05, g) * (1 - ss(0, .62, e)), away = e * 150 * S * D;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = mix(1, .9, fade) * show; c.drawImage(mass, away, 0); c.globalAlpha = show; c.drawImage(ink, away, 0); c.globalAlpha = 1;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = mix(1, .9, fade) * show; c.drawImage(mass, left + away, top); c.globalAlpha = show; c.drawImage(ink, left + away, top); c.globalAlpha = 1;
 }
 function drawRain() {
   const wet = ss(.6, .74, g) * (1 - ss(.86, .97, g)); if (wet <= 0) return; place(c);
@@ -170,7 +191,7 @@ function drawRain() {
     flat(Tn); Tn.globalCompositeOperation = 'source-over'; Tn.clearRect(0, 0, W, H); Tn.save(); Tn.transform(1, 0, -.16, 1, .16 * Y0, 0);
     Tn.drawImage(blue, 300, 260, 860, 400, X0 - 235 * S, Y0 - 4 * S, 455 * S, (SEA + 10) * S); Tn.globalCompositeOperation = 'destination-in';
     const f = Tn.createLinearGradient(X0 - 235 * S, 0, X0 + 220 * S, 0); [[0, 0], [.3, .9], [.62, 1], [1, 0]].forEach(([o, v]) => f.addColorStop(o, `rgba(0,0,0,${v})`)); Tn.fillStyle = f; Tn.fillRect(-W, 0, 3 * W, H); Tn.restore();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = .85 * wet; c.drawImage(tone, 0, 0); c.globalAlpha = 1; place(c);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = .85 * wet; c.drawImage(tone, left, top); c.globalAlpha = 1; place(c);
   }
   for (let i = 0; i < 95; i++) {
     const x = mix(-200, 190, hash(i + 3)), len = 22 + 34 * hash(i + 60), y = -((hash(i + 8) + clock * (.9 + .5 * hash(i + 31))) % 1) * (SEA + 6), a = Math.max(-SEA, y - len);
@@ -182,30 +203,53 @@ function draw() {
   if (!W) return;
   flat(c); c.clearRect(0, 0, W, H); drawSky(); drawSea(); drawCloud(); drawRain();
 }
-let seen = true, last = 0, due = 0;
+let seen = false, pending = false, last = 0, due = 0, beat = -1;
 const again = globalThis.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
-function tick(t) {
-  again(tick); if (!seen) { last = t; return; } if (t < due) return;
-  const dt = Math.min(.12, (t - last) / 1000); last = t; clock += dt;
-  if (g < 1) g = Math.min(1, g + dt / DAY); else { e += dt / DAWN; if (e >= 1) { e = 0; g = 0; } }
-  const began = performance.now(); draw(); if (!inWorker) due = t + (performance.now() - began) * 1.6;   // leave the page some room
-  frames++;
+function see(v) {
+  if (seen === v) return;
+  seen = v;
+  if (!v) return;
+  last = performance.now();
+  if (!pending) { pending = true; again(tick); }
 }
-let frames = 0;
-size(w0, h0, d0); if (!calm) again(tick);
-return { size, see(v) { seen = v; }, at(h, d = 0) { g = h; e = d; draw(); }, info: () => [g, e, frames] };
+function tick(t) {
+  if (!seen) { pending = false; return; }
+  again(tick);
+  const now = Math.floor((performance.timeOrigin + t) / (W < 640 ? 100 : 66.67));
+  if (now === beat || t < due) return;
+  beat = now;
+  const dt = Math.min(.25, Math.max(0, t - last) / 1000); last = t; clock += dt;
+  if (g < 1) g = Math.min(1, g + dt / DAY); else { e += dt / DAWN; if (e >= 1) { e = 0; g = 0; } }
+  const began = performance.now(); draw(); due = t + Math.min(200, (performance.now() - began) * 1.6);   // leave the page some room
+  frames++;
+  preview += dt;
+  if (preview >= DAY + DAWN) {
+    preview = -Infinity;
+    if (inWorker) postMessage({ previewDone: true });
+    else siteMotion.finishPreview();
+  }
+}
+let frames = 0, preview = 0;
+size(w0, h0, d0);
+return { size, see, paint(art) { [blue, ochre, sun] = art; draw(); },
+  sunset(img) { rose = img; if (!seen && g > .6) draw(); }, at(h, d = 0) { g = h; e = d; draw(); }, info: () => [g, e, frames] };
 }
 
-const load = async base => Promise.all(['blue', 'ochre', 'rose', 'sun'].map(async n => {
+const texture = async (n, base) => {
   if (!inWorker) return new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = `art/${n}.webp?v=f07ae4d6`; });
   const r = await fetch(new URL(`art/${n}.webp?v=f07ae4d6`, base)); if (!r.ok) throw new Error(n); return createImageBitmap(await r.blob());
-}));
+};
+async function colour(run, base) {
+  const get = n => texture(n, base).catch(() => null);
+  run.paint(await Promise.all(['blue', 'ochre', 'sun'].map(get)));
+  run.sunset(await get('rose'));
+}
 
 if (inWorker) {
   let run, held = [];
   onmessage = async ({ data: m }) => {
     if (m.canvas) {
-      try { const art = await load(m.base); run = sketch(m.canvas, m.calm, ...art, m.w, m.h, m.d); held.forEach(f => f()); postMessage({ ok: true }); }
+      try { run = sketch(m.canvas, m.calm, null, null, null, null, m.w, m.h, m.d); colour(run, m.base); held.forEach(f => f()); postMessage({ ok: true }); }
       catch (err) { postMessage({ ok: false, why: String(err) }); }
       return;
     }
@@ -214,22 +258,24 @@ if (inWorker) {
   };
 } else {
   let canvas = document.getElementById('afternoon'), tell = null;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, base = new URL('.', document.currentScript.src).href;
+  const calm = siteMotion.paused(), base = new URL('.', document.currentScript.src).href;
   const box = () => ({ w: canvas.clientWidth, h: canvas.clientHeight, d: devicePixelRatio });
   const here = async () => {
-    const art = await load(), b = box(), run = sketch(canvas, calm, ...art, b.w, b.h, b.d);
-    tell = m => { if (m.w) run.size(m.w, m.h, m.d); if ('see' in m) run.see(m.see); if (m.at) run.at(...m.at); if (m.info) window.afternoon.heard = run.info(); }; tell(box());
+    const b = box(), run = sketch(canvas, calm, null, null, null, null, b.w, b.h, b.d); colour(run, base);
+    tell = m => { if (m.w) run.size(m.w, m.h, m.d); if ('see' in m) run.see(m.see); if (m.at) run.at(...m.at); if (m.info) window.afternoon.heard = run.info(); }; sync();
   };
   let fell = false;
   const fallBack = () => { if (fell) return; fell = true; tell = null; const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; watch(); here(); };
-  const shown = new IntersectionObserver(([v]) => tell?.({ see: v.isIntersecting && !document.hidden }));
+  let visible = false;
+  const sync = () => tell?.({ see: visible && siteMotion.active() });
+  const shown = new IntersectionObserver(([v]) => { visible = v.isIntersecting; sync(); });
   const sized = new ResizeObserver(() => tell?.(box()));
   const watch = () => { shown.disconnect(); sized.disconnect(); shown.observe(canvas); sized.observe(canvas); };
-  document.addEventListener('visibilitychange', () => tell?.({ see: !document.hidden }));
+  siteMotion.on(sync);
   window.afternoon = { at: (h, d = 0) => tell?.({ at: [h, d] }), ask: () => tell?.({ info: true }), heard: null, mode: 'page' };   // for checking a single moment
   try {
     const worker = new Worker(document.currentScript.src), off = canvas.transferControlToOffscreen();
-    worker.onmessage = ({ data: m }) => { if (m.ok) window.afternoon.mode = 'worker'; if (m.ok === false) { worker.terminate(); fallBack(); } if (m.info) window.afternoon.heard = m.info; };
+    worker.onmessage = ({ data: m }) => { if (m.previewDone) siteMotion.finishPreview(); if (m.ok) window.afternoon.mode = 'worker'; if (m.ok === false) { worker.terminate(); fallBack(); } if (m.info) window.afternoon.heard = m.info; };
     worker.onerror = () => fallBack();
     worker.postMessage({ canvas: off, calm, base, ...box() }, [off]); tell = m => worker.postMessage(m); watch();
   } catch { fallBack(); }

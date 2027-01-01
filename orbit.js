@@ -68,13 +68,13 @@ function play(canvas, done) {
     if (!seen) { running = false; return; } again(tick); const now = Math.floor((performance.timeOrigin + t) / 33.34); if (now === beat) return;
     beat = now; time += Math.min(.1, Math.max(0, t - last) / 1000); last = t; if (time >= HAND) { seen = false; done(); return; } draw();
   };
-  return { size(w, h, d) { if (!w) return; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); S = w * d / VIEW[2]; draw(); }, see(v) { seen = v; if (seen && !running && time < HAND) { running = true; last = performance.now(); again(tick); } }, at(t) { time = t; draw(); } };
+  return { size(w, h, d) { if (!w || S === w * d / VIEW[2]) return; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); S = w * d / VIEW[2]; draw(); }, see(v) { seen = v; if (seen && !running && time < HAND) { running = true; last = performance.now(); again(tick); } }, at(t) { time = t; draw(); } };
 }
 
 const obey = (show, m) => { if (m.w) show.size(m.w, m.h, m.d); if ('see' in m) show.see(m.see); if ('at' in m) show.at(m.at); };
 if (inWorker) { let show; onmessage = ({ data: m }) => { if (m.canvas) show = play(m.canvas, () => postMessage('done')); obey(show, m); }; }
 else {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, globe = document.getElementById('globe'); let canvas = document.getElementById('orbit'), tell = () => {}, U = 1, glide = null;
+  const calm = siteMotion.paused(), globe = document.getElementById('globe'); let canvas = document.getElementById('orbit'), tell = () => {}, U = 1, glide = null;
   // the dotted orbit, which grows behind the satellite on its first lap, and the satellite itself
   const wrap = document.createElement('div'); wrap.id = 'lap'; wrap.setAttribute('aria-hidden', 'true'); document.getElementById('sky').before(wrap);
   wrap.innerHTML = '<svg viewBox="-450 -320 900 640"><path/><path/></svg>'; const [far, over] = wrap.querySelectorAll('path'), sat = document.createElement('canvas'); sat.id = 'sat'; sat.setAttribute('aria-hidden', 'true'); canvas.after(sat);
@@ -95,13 +95,17 @@ else {
       const q = JOIN - i / N * TAU, [x, y, z] = orbit(q), h = heading(q); while (h < turn - Math.PI) turn -= TAU; let a = h; while (a < turn - .5) a += TAU; turn = a;
       const behind = z < 0 && Math.hypot(x, y) < BALL + 4; frames.push({ offset: i / N, transform: `translate(${(x * U).toFixed(2)}px,${(y * U).toFixed(2)}px) rotate(${a.toFixed(4)}rad) scale(${((.95 + .2 * z) / 1.1).toFixed(3)})`, opacity: behind ? 0 : x < -10 ? veil : 1, easing: 'steps(8)' });
     }
-    sat.style.visibility = 'visible'; glide = sat.animate(frames, { duration: LAP * 1000, iterations: Infinity }); glide.currentTime = now; if (calm) glide.pause();
+    sat.style.visibility = 'visible'; glide = sat.animate(frames, { duration: LAP * 1000, iterations: Infinity }); glide.currentTime = now; if (!siteMotion.active()) glide.pause();
   }
   const free = () => {                                                 // the launch is over
     canvas.style.visibility = 'hidden'; fly((HAND - FREE) * 1000); let n = 0;
-    const grow = () => { const long = Math.min(TAU, glide.currentTime / 1000 / LAP * TAU); trace(long); if (long < TAU) setTimeout(grow, 250); }; grow();
+    const grow = () => { if (glide.playState === 'paused') { sat.onResume = grow; return; } const long = Math.min(TAU, glide.currentTime / 1000 / LAP * TAU); trace(long); if (long < TAU) setTimeout(grow, 250); }; grow();
   };
-  const see = () => tell({ see: !document.hidden }), here = () => { const show = play(canvas, free); tell = m => obey(show, m); tell(box()); see(); };
+  const see = () => {
+    const active = siteMotion.active();
+    if (glide) { if (active) { glide.play(); const resume = sat.onResume; sat.onResume = null; resume?.(); } else glide.pause(); }
+    else tell({ see: active });
+  }, here = () => { const show = play(canvas, free); tell = m => obey(show, m); tell(box()); see(); };
   const begin = () => {
     if (calm) { box(); canvas.style.visibility = 'hidden'; fly(2600); trace(TAU); return; }
     try {
@@ -109,9 +113,9 @@ else {
       worker.onerror = () => { worker.terminate(); const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; here(); };
       worker.onmessage = () => { free(); worker.terminate(); tell = () => {}; }; worker.postMessage({ canvas: off, ...b }, [off]); tell = m => worker.postMessage(m); see();
     } catch { here(); }
-    document.addEventListener('visibilitychange', see); addEventListener('pageshow', see);
+
   };
   const SELF = document.currentScript.src; window.orbit = { at: t => tell({ at: t }), get glide() { return glide; } };     // for checking a single moment
-  const ready = () => { begin(); new ResizeObserver(() => tell(box())).observe(globe); addEventListener('resize', () => tell(box())); }; globe.complete ? ready() : globe.addEventListener('load', ready, { once: true });
+  const ready = () => { begin(); siteMotion.on(see); new ResizeObserver(() => tell(box())).observe(globe); addEventListener('resize', () => tell(box())); }; globe.complete ? ready() : globe.addEventListener('load', ready, { once: true });
 }
 }

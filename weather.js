@@ -11,8 +11,11 @@ const layer = inWorker ? new OffscreenCanvas(1, 1) : document.createElement('can
 // g is the age of the storm, 0 to 1. e runs from 0 to 1 in the pause.
 let g = calm ? .55 : kind === 'waterspout' ? .36 : .12, e = 0, clock = 0, spin = 0, W = 0, H = 0, D = 1, S = 1, X = 0, Y = 0, sea = 0, long = 0;
 
+let pixelRatio;
 function size(w, h, d) {
-  W = w; H = h; if (!W) return; D = Math.min(1.5, d || 1, Math.sqrt(2e6 / (W * H)));
+  if (!w || !h || (W === w && H === h && d === pixelRatio)) return;
+  pixelRatio = d;
+  W = w; H = h; if (!W) return; D = Math.min(w < 640 ? 1 : 1.5, d || 1, Math.sqrt(1.3e6 / (W * H)));
   for (const k of [canvas, layer]) { k.width = W * D; k.height = H * D; }
   const beside = W >= 1000;                                          // towards the right, or in the middle on a small screen; the text lies over it
   if (kind === 'cyclone') { S = (beside ? Math.min(W * .28, H * .47) : Math.min(W * .68, H * .42)) / 300; X = W * (beside ? .69 : .54); Y = H * .53; brew(); }
@@ -129,17 +132,28 @@ function draw() { if (!W) return; flat(c); c.globalAlpha = 1; c.clearRect(0, 0, 
   if (W < 1000) return;                                                // paler under the text. (As a mask in the style sheet the browser had to work it out again for every frame.)
   flat(c); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; const pale = c.createLinearGradient(W * .46, 0, W * .68, 0); pale.addColorStop(0, 'rgba(0,0,0,.34)'); pale.addColorStop(1, '#000'); c.fillStyle = pale; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
 }
-let seen = true, last = 0, due = 0, frames = 0, beat = 0;              // drawn 15 times a second, on the same clock as the small animations
+let seen = false, pending = false, last = 0, due = 0, frames = 0, beat = -1;              // drawn 15 times a second, on the same clock as the small animations
 const again = globalThis.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
+function see(v) {
+  if (seen === v) return;
+  seen = v;
+  if (!v) return;
+  last = performance.now();
+  if (!pending) { pending = true; again(tick); }
+}
 function tick(t) {
-  again(tick); if (!seen) { last = t; return; } const now = Math.floor((performance.timeOrigin + t) / 66.68); if (now === beat || t < due) return; beat = now;
-  const dt = Math.min(.12, (t - last) / 1000); last = t; clock += dt; spin -= dt * .42;
+  if (!seen) { pending = false; return; }
+  again(tick);
+  const now = Math.floor((performance.timeOrigin + t) / (W < 640 ? 100 : 66.67));
+  if (now === beat || t < due) return;
+  beat = now;
+  const dt = Math.min(.25, Math.max(0, t - last) / 1000); last = t; clock += dt; spin -= dt * .42;
   if (g < 1) g = Math.min(1, g + dt / LIFE); else { e += dt / REST; if (e >= 1) { e = 0; g = 0; } }
   const began = performance.now(); draw(); if (!inWorker) due = t + (performance.now() - began) * 1.6;   // leave the page some room
   frames++;
 }
-size(w0, h0, d0); if (!calm) again(tick);
-return { size, see(v) { seen = v; }, at(h, d = 0) { g = h; e = d; draw(); }, info: () => [g, e, frames] };
+size(w0, h0, d0);
+return { size, see, at(h, d = 0) { g = h; e = d; draw(); }, info: () => [g, e, frames] };
 }
 
 const load = async base => Promise.all(['blue', 'ochre'].map(async n => {
@@ -160,18 +174,20 @@ if (inWorker) {
   };
 } else {
   let canvas = document.getElementById('weather'), tell = null; const kind = canvas.dataset.kind;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, base = new URL('.', document.currentScript.src).href;
+  const calm = siteMotion.paused(), base = new URL('.', document.currentScript.src).href;
   const box = () => ({ w: canvas.clientWidth, h: canvas.clientHeight, d: devicePixelRatio });
   const here = async () => {
     const art = await load(), b = box(), run = sketch(canvas, calm, kind, ...art, b.w, b.h, b.d);
-    tell = m => { if (m.w) run.size(m.w, m.h, m.d); if ('see' in m) run.see(m.see); if (m.at) run.at(...m.at); if (m.info) window.weather.heard = run.info(); }; tell(box());
+    tell = m => { if (m.w) run.size(m.w, m.h, m.d); if ('see' in m) run.see(m.see); if (m.at) run.at(...m.at); if (m.info) window.weather.heard = run.info(); }; sync();
   };
   let fell = false;
   const fallBack = () => { if (fell) return; fell = true; tell = null; const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; watch(); here(); };
-  const shown = new IntersectionObserver(([v]) => tell?.({ see: v.isIntersecting && !document.hidden }));
+  let visible = false;
+  const sync = () => tell?.({ see: visible && siteMotion.active() });
+  const shown = new IntersectionObserver(([v]) => { visible = v.isIntersecting; sync(); });
   const sized = new ResizeObserver(() => tell?.(box()));
   const watch = () => { shown.disconnect(); sized.disconnect(); shown.observe(canvas); sized.observe(canvas); };
-  document.addEventListener('visibilitychange', () => tell?.({ see: !document.hidden }));
+  siteMotion.on(sync);
   window.weather = { at: (h, d = 0) => tell?.({ at: [h, d] }), ask: () => tell?.({ info: true }), heard: null, mode: 'page' };   // for checking a single moment
   try {
     const worker = new Worker(document.currentScript.src), off = canvas.transferControlToOffscreen();

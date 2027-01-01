@@ -1,6 +1,6 @@
 // The cursor is a wand. A click makes it swish and flick, ending in a tiny spark. Click a drawing and it floats.
 {
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
+const root = document.documentElement;
 const wand = document.createElement('div'); wand.id = 'wand'; wand.setAttribute('aria-hidden', 'true');
 // The wand is as big as a normal mouse arrow. The pointer picture in style.css has the same size.
 const SIZE = 24, TIP = SIZE * 4 / 150;
@@ -66,12 +66,13 @@ function swish() {
   pic.getAnimations().forEach(a => a.cancel()); pic.animate(turns, { duration: LEN, easing: 'linear' });
 }
 // The pointer itself is a picture in style.css, moved by the browser. The drawn wand takes its place only for the length of a swish.
+siteMotion.on(active => { if (!active && going) { cast = null; bits = []; rest(); } });
 const rest = () => { clearTimeout(hide); root.classList.remove('wand'); wand.classList.remove('on'); };
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && wand.classList.contains('on') && Math.hypot(e.clientX - x, e.clientY - y) > 3) rest(); }, { passive: true });
 
 // Links still open at once: the magic never delays a click.
 addEventListener('click', e => {
-  if (e.detail === 0 || still) return;                         // keyboard, or a reader who asked for less movement
+  if (e.detail === 0 || siteMotion.paused() || e.target.closest('#motion')) return;                         // keyboard, or a reader who asked for less movement
   x = e.clientX; y = e.clientY; clearTimeout(hide);
   root.classList.add('wand'); wand.classList.add('on'); hide = setTimeout(rest, LEN + (e.pointerType === 'mouse' ? 20 : 500));
   const el = e.target.closest?.('.lifts');
@@ -79,9 +80,3 @@ addEventListener('click', e => {
   put(); lay(); swish(); run();
 });
 }
-
-// The whiplash code is not public yet: its "View on GitHub" answers with a line instead of a link
-for (const b of document.querySelectorAll('.shy')) b.addEventListener('click', () => {
-  const said = b.parentElement.querySelector(':scope > .note'), on = !said.firstChild;
-  said.innerHTML = on ? 'Manuscript in preparation, so I can’t share much&nbsp;<span class="face">:|</span>' : ''; b.setAttribute('aria-expanded', on);
-});

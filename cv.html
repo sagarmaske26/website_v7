@@ -3,14 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>CV, Sagar Hemant Maske</title>
-<meta name="description" content="CV page of a climate researcher's personal website: set like a LaTeX CV, straight on old parchment. Only the section headings show. Moving the mouse over a heading opens that section and moving away closes it; a click keeps it open. Sections: Education, Research Experience, Research Projects, Professional Experience, Skills, Publications, Conference Participation, Academic Development, Leadership and Activities, Awards and Scholarships, and Referees. Beside the text is a still ink and watercolour globe with India facing us. A rocket lifts off from Sriharikota on India’s east coast, climbs and releases a satellite, which then circles the Earth. At the foot, a young wizard runs a luggage trolley through a brick wall to a platform with a red steam train.">
-<script>(() => { const page = '8d7124ab'; if (location.pathname.endsWith('/index.html')) history.replaceState(history.state, '', './' + location.search + location.hash);
-const check = () => fetch(location.pathname, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => { const now = (/const page = '(\w+)'/.exec(t) || [])[1]; if (now && now !== page && sessionStorage.getItem('page') !== now) { sessionStorage.setItem('page', now); location.reload(); } }).catch(() => {});
-check(); addEventListener('pageshow', e => { if (e.persisted) check(); }); })()</script>
+<meta name="description" content="Education, experience, atmospheric modelling projects and research skills of Sagar Hemant Maske, Junior Research Fellow at IIT Bombay. Download the CV as a PDF.">
+<script defer src="release.js?v=2dd811b2" data-release="2027010201"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preload" href="fonts/im-fell-english-sc-latin-400-normal.woff2?v=40ad29f9" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=ec97ba81">
-<script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"nav a, a.post"},"eagerness":"moderate"}]}</script>
+<link rel="stylesheet" href="style.css?v=ffd824ac">
+<script type="speculationrules">{"prefetch":[{"where":{"selector_matches":"nav a"},"eagerness":"moderate"}]}</script>
 </head>
 <body class="blank page">
 <nav aria-label="Main">
@@ -18,12 +15,13 @@ check(); addEventListener('pageshow', e => { if (e.persisted) check(); }); })()<
   <a href="research.html">Research</a>
   <a aria-current="page"><span>CV</span></a>
   <a href="contact.html">Contact</a>
+  <button type="button" id="motion" hidden><span>Pause</span></button>
 </nav>
 <a class="post" target="_blank" href="cv-latex.html" aria-label="Open the plain LaTeX CV" title="Open the plain CV"><svg viewBox="-44 -7 88 54" width="88" height="54" aria-hidden="true"><path d="M-40 -2H40V43H-40Z" fill="#f9efd6"/><path d="M-40 -2L0 17L40 -2" fill="#f1e2bd"/><path d="M-40 43L-15 10M40 43L15 10" fill="none" stroke-width="1" opacity=".4"/><text x="0" y="36" text-anchor="middle">Plain CV</text></svg></a>
 <main>
   <div class="sheet">
     <h1>Sagar Hemant Maske</h1>
-    <p class="ways"><a href="mailto:30007178@iitb.ac.in" aria-label="Email"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2.5"/><path d="M2 7l10 7 10-7" fill="none" stroke="#ecd7b2" stroke-width="2"/></svg></a><a target="_blank" rel="noopener" href="https://www.linkedin.com/in/sagar-maske-1b90021a7/" aria-label="LinkedIn"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="2.5"/><path d="M6.300 10v8M10.800 18v-8M10.800 13.500c0-4.200 6.700-4.600 6.700 0V18" fill="none" stroke="#ecd7b2" stroke-width="2.6"/><circle cx="6.300" cy="6.400" r="1.700" fill="#ecd7b2"/></svg></a><a target="_blank" rel="noopener" href="https://github.com/sagarmaske26" aria-label="GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M9.500 22v-4.200c-3 .7-3.800-1.300-4.800-2M14.800 22v-4c0-1.300-.3-1.800-.8-2.300 2.900-.4 5-1.500 5-5.200 0-1.300-.5-2.400-1.200-3.200.2-.8.2-1.700-.2-2.600-1.100 0-2.200.6-3 1.200a10 10 0 0 0-5.200 0C8.600 5.300 7.500 4.700 6.400 4.700c-.4.900-.4 1.800-.2 2.600C5.500 8.100 5 9.200 5 10.500c0 3.700 2.100 4.800 5 5.200-.3.300-.5.800-.5 1.500z" fill="#ecd7b2" stroke="#ecd7b2" stroke-width=".6"/></svg></a></p>
+    <p class="ways"><a class="pdf" href="cv.pdf?v=da856455" download="Sagar-Hemant-Maske-CV.pdf">Download CV (PDF)</a><a href="mailto:30007178@iitb.ac.in" aria-label="Email"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2.5"/><path d="M2 7l10 7 10-7" fill="none" stroke="#ecd7b2" stroke-width="2"/></svg></a><a target="_blank" rel="noopener" href="https://www.linkedin.com/in/sagar-maske-1b90021a7/" aria-label="LinkedIn"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="2.5"/><path d="M6.300 10v8M10.800 18v-8M10.800 13.500c0-4.200 6.700-4.600 6.700 0V18" fill="none" stroke="#ecd7b2" stroke-width="2.6"/><circle cx="6.300" cy="6.400" r="1.700" fill="#ecd7b2"/></svg></a><a target="_blank" rel="noopener" href="https://github.com/sagarmaske26" aria-label="GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M9.500 22v-4.200c-3 .7-3.800-1.300-4.800-2M14.800 22v-4c0-1.300-.3-1.800-.8-2.300 2.900-.4 5-1.500 5-5.200 0-1.300-.5-2.400-1.200-3.200.2-.8.2-1.700-.2-2.600-1.100 0-2.200.6-3 1.200a10 10 0 0 0-5.200 0C8.600 5.300 7.500 4.700 6.400 4.700c-.4.900-.4 1.800-.2 2.600C5.500 8.100 5 9.200 5 10.500c0 3.700 2.100 4.800 5 5.200-.3.300-.5.800-.5 1.500z" fill="#ecd7b2" stroke="#ecd7b2" stroke-width=".6"/></svg></a></p>
     <details class="sec">
       <summary><h2>Education</h2></summary>
       <ol>
@@ -51,7 +49,7 @@ check(); addEventListener('pageshow', e => { if (e.persisted) check(); }); })()<
           <div class="r"><canvas class="hall" data-hall="iitb" role="img" aria-label="Small 3D drawing of the main building of IIT Bombay, with tall fins, a roof of concrete shells and a pink canopy."></canvas>
             <p><b>IIT Bombay</b> <i class="bar">|</i> <i>Junior Research Fellow</i></p>
             <p>Supervisors: Prof. Akshaya&nbsp;Nikumbh and Prof.&nbsp;Vishal&nbsp;Dixit</p>
-            <details class="sub"><summary><h3>Precipitation Whiplash over India</h3></summary><div><ul><li>Studying how India’s rainfall flips quickly from very dry to very wet, and from wet to dry, using 125 years of IMD rainfall data (1901–2025) on a 0.25° grid.</li><li>Examining how often these events happen, how long they last and when in the season they come, in each of India’s homogeneous rainfall regions, and how this has changed over time.</li><li>Rebuilt the monsoon intraseasonal oscillation (MISO) index with extended EOF analysis, following Suhas et al. (2013), and found that whiplash frequency varies across its eight phases.</li><li>Using ERA5 composites to see how winds and moisture transport change during dry-to-wet and wet-to-dry transitions.</li><li>Processing decades of climate data in Python on IIT Bombay’s HPC cluster.</li></ul><p class="ask"><button type="button" class="shy" aria-expanded="false">View on GitHub</button> <span class="note" role="status"></span></p></div></details>
+            <details class="sub"><summary><h3>Precipitation Whiplash over India</h3></summary><div><ul><li>Studying how India’s rainfall flips quickly from very dry to very wet, and from wet to dry, using 125 years of IMD rainfall data (1901–2025) on a 0.25° grid.</li><li>Examining how often these events happen, how long they last and when in the season they come, in each of India’s homogeneous rainfall regions, and how this has changed over time.</li><li>Rebuilt the monsoon intraseasonal oscillation (MISO) index with extended EOF analysis, following Suhas et al. (2013), and found that whiplash frequency varies across its eight phases.</li><li>Using ERA5 composites to see how winds and moisture transport change during dry-to-wet and wet-to-dry transitions.</li><li>Processing decades of climate data in Python on IIT Bombay’s HPC cluster.</li></ul><p class="status">Manuscript in preparation · Code not yet public</p></div></details>
             <details class="sub"><summary><h3>MAITRI</h3></summary><div><ul><li>Building a Python tool that tracks the weather systems behind extreme events over India.</li><li>Adding what an existing tracker, MOAAP, misses for the Indian monsoon: low-pressure systems, mid-tropospheric cyclones, and wet and dry spells.</li><li>Running it on ERA5 data and checking each part against published records.</li></ul><p><a target="_blank" rel="noopener" href="https://github.com/sagarmaske26/MAITRI" aria-label="MAITRI on GitHub">View on GitHub</a></p></div></details>
           </div>
         </li>
@@ -224,22 +222,7 @@ check(); addEventListener('pageshow', e => { if (e.persisted) check(); }); })()<
     </details>
     <details class="sec">
       <summary><h2>Referees</h2></summary>
-      <ol>
-        <li>
-          <div class="l"><b>Dr. Akshaya C. Nikumbh</b></div>
-          <div class="r">
-            <p>Assistant Professor, Centre for Climate Studies, IIT Bombay</p>
-            <p><a href="mailto:akshaya.nikumbh@iitb.ac.in">akshaya.nikumbh@iitb.ac.in</a></p>
-          </div>
-        </li>
-        <li>
-          <div class="l"><b>Dr. Kiranmayi Landu</b></div>
-          <div class="r">
-            <p>Associate Professor, School of Earth, Ocean and Climate Sciences, IIT Bhubaneswar</p>
-            <p><a href="mailto:kiranmayi@iitbbs.ac.in">kiranmayi@iitbbs.ac.in</a></p>
-          </div>
-        </li>
-      </ol>
+      <p>References available on request.</p>
     </details>
     <p class="leafno" aria-hidden="true">1</p>
   </div>
@@ -248,11 +231,12 @@ check(); addEventListener('pageshow', e => { if (e.persisted) check(); }); })()<
 <picture><source media="(max-width:639px)" srcset="art/globe-plain.webp?v=3e3a760c"><img id="globe" src="art/globe.webp?v=25669002" width="1100" height="1060" alt="Ink and watercolour globe with India facing us."></picture>
 <div id="sky" aria-hidden="true"><i></i><b></b></div>
 <canvas id="orbit" role="img" aria-label="Small ink animation over the globe. A rocket lifts off from Sriharikota on India’s east coast, climbs and lets a satellite go, and the satellite then circles the Earth."></canvas>
-<script src="orbit.js?v=00aa794b"></script>
-<script src="sheet.js?v=a6ae19f6"></script>
+<script src="motion.js?v=30c22cc2"></script>
+<script src="orbit.js?v=92a02192"></script>
+<script src="sheet.js?v=6fa24083"></script>
 <script src="buildings.js?v=8164c5ef"></script>
-<script src="owl.js?v=57f41289"></script>
-<script src="tales.js?v=8b4f7011"></script>
-<script src="wand.js?v=ec1f0bd2"></script>
+<script src="owl.js?v=3ad2aeb4"></script>
+<script src="tales.js?v=cc6073dc"></script>
+<script src="wand.js?v=3b994e38"></script>
 </body>
 </html>

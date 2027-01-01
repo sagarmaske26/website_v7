@@ -252,13 +252,13 @@ function play(canvas, kind, calm) {
   const draw = () => { if (!W) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.lineCap = c.lineJoin = 'round'; ({ duel, broom, platform })[kind](); };
   const still = { duel: 5, broom: 2.4, platform: 13 }[kind]; time = calm ? still : kind === 'broom' ? 2 : 0;     // on Research he is already in sight when the page opens
   let seen = false, last = 0, running = false, beat = 0;
-  const tick = t => {                                                  // 30 drawings a second, in the same moments as the owl and the weather
-    if (!seen) { running = false; return; } again(tick); const now = Math.floor((performance.timeOrigin + t) / 33.34); if (now === beat) return;
-    beat = now; time += Math.min(.05, Math.max(0, t - last) / 1000); last = t; draw();
+  const tick = t => {                                                  // 15 fps for the illustrated footer
+    if (!seen) { running = false; return; } again(tick); const now = Math.floor((performance.timeOrigin + t) / 66.67); if (now === beat) return;
+    beat = now; time += Math.min(.12, Math.max(0, t - last) / 1000); last = t; draw();
   };
   return {
-    size(w, h, d) { if (!w) return; canvas.width = w * d; canvas.height = h * d; S = h * d / HIGH; W = w * d / S; draw(); },
-    see(v) { seen = v; if (seen && !running && !calm) { running = true; last = performance.now(); again(tick); } },
+    size(w, h, d) { if (!w || !h || (S === h * d / HIGH && W === w * d / S)) return; canvas.width = w * d; canvas.height = h * d; S = h * d / HIGH; W = w * d / S; draw(); },
+    see(v) { seen = v; if (seen) calm = false; if (seen && !running) { running = true; last = performance.now(); again(tick); } },
     mouse(p) { fight.mouse = p; }, poke, at(t) { time = t; draw(); },
   };
 }
@@ -268,15 +268,18 @@ if (inWorker) {
   onmessage = ({ data: m }) => {
     if (m.canvas) {
       show = play(m.canvas, m.kind, m.calm);
-      if (m.kind === 'duel' && globalThis.FontFace) { const f = new FontFace('Garamond', `url(${m.base}fonts/cormorant-garamond-latin-700-normal.woff2)`, { weight: '700' }); f.load().then(() => self.fonts.add(f)).catch(() => {}); }   // for the one word he says
+      if (m.kind === 'duel' && globalThis.FontFace) { const f = new FontFace('Garamond', `url(${m.base}fonts/cormorant-garamond-latin-700-normal.woff2?v=a89a36da)`, { weight: '700' }); f.load().then(() => self.fonts.add(f)).catch(() => {}); }   // for the one word he says
     }
     if (m.w) show.size(m.w, m.h, m.d); for (const k of ['see', 'mouse', 'poke', 'at']) if (k in m) show[k](m[k]);
   };
 } else {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, src = document.currentScript.src, base = src ? new URL('.', src).href : '';
+  const calm = siteMotion.paused(), src = document.currentScript.src, base = src ? new URL('.', src).href : '';
   for (let canvas of document.querySelectorAll('canvas.tale')) {
-    const kind = canvas.dataset.tale, box = () => ({ w: canvas.clientWidth, h: canvas.clientHeight, d: Math.min(2, devicePixelRatio || 1) }); let tell, inView = true;
-    const sized = new ResizeObserver(() => tell(box())), shown = new IntersectionObserver(([v]) => { inView = v.isIntersecting; tell({ see: inView && !document.hidden }); });
+    const kind = canvas.dataset.tale, box = () => ({ w: canvas.clientWidth, h: canvas.clientHeight, d: Math.min(2, devicePixelRatio || 1) }); let tell, inView = false;
+    const playing = () => inView && siteMotion.active() &&
+      (kind !== 'platform' || !document.querySelector('.sheet .sec[open]'));
+    const sync = () => tell?.({ see: playing() });
+    const sized = new ResizeObserver(() => tell(box())), shown = new IntersectionObserver(([v]) => { inView = v.isIntersecting; sync(); });
     const watch = () => { sized.disconnect(); shown.disconnect(); sized.observe(canvas); shown.observe(canvas); canvas.at = t => tell({ at: t }); };      // at: for checking a single moment
     const here = () => { const show = play(canvas, kind, calm); tell = m => { if (m.w) show.size(m.w, m.h, m.d); for (const k of ['see', 'mouse', 'poke', 'at']) if (k in m) show[k](m[k]); }; tell(box()); watch(); };
     try {
@@ -284,12 +287,13 @@ if (inWorker) {
       worker.onerror = () => { worker.terminate(); const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; here(); };
       worker.postMessage({ canvas: off, kind, calm, base, ...box() }, [off]); tell = m => worker.postMessage(m); canvas.inWorker = true; watch();
     } catch { here(); }
-    document.addEventListener('visibilitychange', () => tell({ see: inView && !document.hidden }));
-    if (kind !== 'duel' || calm) continue;
+    siteMotion.on(sync);
+    if (kind === 'platform') document.addEventListener('toggle', sync, true);
+    if (kind !== 'duel') continue;
     const spot = e => { const r = canvas.getBoundingClientRect(), k = HIGH / r.height; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
-    for (const n of ['pointermove', 'pointerdown']) addEventListener(n, e => tell({ mouse: spot(e) }), { passive: true });
+    for (const n of ['pointermove', 'pointerdown']) addEventListener(n, e => playing() && tell({ mouse: spot(e) }), { passive: true });
     document.addEventListener('mouseleave', () => tell({ mouse: null }));
-    addEventListener('click', e => { if (!e.target.closest('a')) tell({ poke: spot(e) }); });
+    addEventListener('click', e => { if (playing() && !e.target.closest('a,button')) tell({ poke: spot(e) }); });
   }
 }
 }

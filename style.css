@@ -157,7 +157,7 @@ body:has([data-kind=cyclone])::before{z-index:-1}
 @media(max-width:640px){.page .mail{grid-template-columns:1fr;gap:0;font-size:23px}.page .mail dd+dt{margin-top:12px}}
 .page section{max-width:540px}
 .page .note{margin-top:14px}
-/* the CV: set like the LaTeX one, straight on the parchment. A section opens under the mouse, and a click keeps it open (sheet.js) */
+/* The CV uses native disclosure controls. */
 .page main:has(.sheet){max-width:none;width:auto;margin:0;min-height:0;padding:28px 0 calc(16px + var(--strip)) 2.5vw}
 /* the globe is centred on the page's right edge. The half under the page shows through it, pale and blurred */
 .sheet{display:flex;flex-direction:column;box-sizing:border-box;width:63.5vw;min-height:calc(100vh - 44px - clamp(110px,17vh,165px));padding:34px clamp(22px,2.6vw,50px) 46px;color:#1a100b;font:clamp(15px,1.15vw,18.5px)/1.32 "Times New Roman",Times,"Nimbus Roman","Liberation Serif",serif}
@@ -279,3 +279,115 @@ html,html *{cursor:var(--wand)!important}.wand,.wand *{cursor:none!important}
 @media(prefers-reduced-motion:reduce){.proj::details-content{transition:none}.item>.note{animation:none!important}}
 /* the two models, on the same brushed wash as the current tab */
 .page .hl{color:inherit;background:linear-gradient(100deg,#d98a3a66,#d98a3ab3 18%,#dc9748a6 70%,#d98a3a59);border:0;border-radius:10px 4px 12px 5px/6px 11px 5px 10px;padding:0 .22em .04em;margin:0 -.06em;text-decoration:none}
+
+/* Reading and motion controls */
+#motion {
+  display: inline-flex; align-items: center; gap: .45em; align-self: center;
+  min-height: 36px; padding: 4px 12px; font: 700 17px Garamond, Georgia, serif;
+  color: #422816; background: #f6e6c7c9; border: 1px solid #6a482c87; border-radius: 24px;
+}
+#motion[hidden] { display: none }
+#motion::before { content: ""; width: 3px; height: 11px; border-inline: 3px solid }
+.paused #motion::before { width: 0; height: 0; border: 6px solid transparent; border-left: 9px solid currentColor; border-right: 0 }
+#motion:hover, #motion:focus-visible { background: #fff3dd }
+.paused #sky *, .paused .hello { animation-play-state: paused }
+.paused, .paused * { scroll-behavior: auto }
+.paused details::details-content { transition: none }
+html:not(.wand) :is(a[href],button,summary,summary *) { cursor: pointer !important }
+.blank:not(.page) { position: relative; min-height: 100svh }
+.blank .greet {
+  top: clamp(80px,10svh,128px); left: 4vw; max-width: min(34vw,480px);
+  text-shadow: 0 0 8px #f4e4c7, 0 0 15px #f4e4c7;
+}
+.blank .greet h1 { font-size: clamp(29px,3vw,46px); line-height: 1.12 }
+.blank .greet .role { margin: 6px 0 18px; color: #713414; font-weight: 700 }
+.blank .greet p { font-size: clamp(19px,1.55vw,24px); line-height: 1.32 }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 19px; margin-top: 13px }
+.actions a, .sheet .ways a.pdf { color: #163f49; font: 700 19px/1.3 Garamond, Georgia, serif; padding: 9px 0; text-decoration: underline }
+.actions a:hover, .sheet .ways a.pdf:hover { color: var(--red) }
+.actions a:first-child { color: #733111 }
+.sheet .ways { align-items: center; flex-wrap: wrap; gap: 4px 12px }
+.sheet .ways a.pdf { font-size: 17px }
+.sheet summary::before, .proj summary::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; flex: none;
+  margin: 0 12px 0 2px; border: solid #794321; border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+details[open] > summary::before { transform: rotate(45deg) }
+.sheet details[open] > summary :is(h2,h3) { color: #174961 }
+.sheet .r, .sheet .l { overflow-wrap: anywhere }
+.page .proj summary { padding-left: 25px; max-width: 100%; width: 100% }
+.proj summary::before { position: absolute; left: 0; top: 21px; width: 9px; height: 9px }
+.page .proj h2:has(.place), .page main .proj h2.long { max-width: 100%; font-size: clamp(23px,2.2vw,31px) }
+.page .proj h2 .one { white-space: normal }
+.page .proj .place { font-size: 19px }
+.item { max-width: min(57vw,665px); padding: 4px 0 10px; margin: 0; border-bottom: 1px solid #49311b42 }
+.item:has(.hub) summary { padding-right: 51px }
+.item .hub { left: auto; right: 7px; top: 17px; color: #234352 }
+.item .hub::after { content: 'Code'; position: absolute; left: 50%; top: 24px; transform: translateX(-50%); font: 700 15px Garamond,Georgia,serif }
+.item .hub::before { inset: -5px -10px -21px }
+.item .hub:hover { color: var(--red) }
+.takeaway, .sheet p.status { display: block; margin-top: 6px; color: #302016; font: 500 20px/1.28 Garamond,Georgia,serif; letter-spacing: 0; font-variant: normal }
+.status, .sheet p.status { display: block; font-size: 17px; color: #703117; font-weight: 700; margin-top: 4px }
+.proj > div { padding-left: 25px; max-width: 585px }
+.page .doing, .proj p { font-size: 21px }
+.page main:has(.proj) { padding-top: 84px }
+.page main:has(.mail) { padding-top: 80px }
+.page .duel { margin-top: 10px; font-size: 20px; font-style: italic }
+@media(max-width: 999px) {
+  .item { max-width: 680px }
+  #weather { opacity: .19 }
+  .page main:has(.proj) { max-width: 740px }
+}
+@media(max-width: 900px), (max-height: 630px) {
+  .blank:not(.page) { display: grid; grid-template-rows: auto minmax(416px,1fr); min-height: 100svh }
+  .blank .greet { position: relative; inset: auto; max-width: 625px; margin: auto; padding: 75px 6vw 0 }
+  .blank .greet .role { margin: 4px 0 10px }
+  .blank .greet p { margin: 0; max-width: none }
+  .actions { gap: 0 16px; margin-top: 5px }
+  .actions a { font-size: 17px }
+  .blank #afternoon { height: 100%; min-height: 0; position: absolute; grid-row: 2; inset: 0 }
+  .blank:not(.page) .tale { bottom: 2px; height: 108px }
+  .blank:not(.page) .foot { position: absolute; bottom: 0; width: 100% }
+}
+@media(max-width: 760px) {
+  .blank nav { left: 12px; right: 12px; top: 6px; gap: 0; justify-content: space-between }
+  .blank nav a { font-size: clamp(17px,5vw,20px) }
+  #motion { width: 36px; height: 36px; padding: 0; justify-content: center }
+  #motion span { display: none }
+  .blank .greet { padding-top: 65px }
+  .blank .greet h1 { font-size: clamp(26px,7.5vw,35px) }
+  .blank .greet p { font-size: 19px }
+  .page .foot, .rest .page .foot { position: relative; top: auto; bottom: auto; pointer-events: none }
+  .page .foot::before { display: none }
+  .page:has(.foot) main:not(:has(.sheet)) { min-height: auto; padding: 65px 16px 14px }
+  .page main:has(.sheet) { padding-bottom: 16px }
+  .page .proj summary { padding-left: 19px }
+  .proj summary::before { top: 17px; width: 7px; height: 7px }
+  .proj > div { padding-left: 0 }
+  .page .proj h2:has(.place), .page main .proj h2.long { font-size: 21px }
+  .page .proj .place { display: block; margin: 5px 0 0; font-size: 17px }
+  .takeaway { font-size: 18px }
+  .item .hub { top: 14px }
+  .page main:has(.mail) { padding-top: 64px; padding-bottom: 158px }
+  .page main section { padding: 8px 0 0 }
+  .page .mail { font-size: 21px; margin-top: 16px }
+  .page .mail dd+dt { margin-top: 5px }
+  .page .mail a { padding: 3px 0 }
+}
+@media(max-width: 639px) {
+  .sheet { padding: 23px 15px 40px }
+  .sheet .ways { margin: 9px 56px 19px 0; min-height: 83px; align-content: center }
+  .sheet .ways a.pdf { flex-basis: 100%; text-align: center }
+  .sheet::before { background: #f1dfbd94; z-index: -1 }
+  #globe { opacity: .20 }
+  .sheet summary { min-height: 40px }
+  .sheet h2 { font-size: .95em }
+}
+@media print { #motion { display: none } }
+/* Keep illustrations clear of expanded content. */
+.page:has(.proj, .sec[open]) .foot { position: relative; top: auto; bottom: auto; pointer-events: none }
+.page:has(.proj, .sec[open]) .foot::before { display: none }
+.page:has(.foot) main:has(.proj), .page main:has(.sec[open]) { min-height: auto; padding-bottom: 18px }
+@media(min-width: 1000px) and (max-width: 1200px) {
+  .page:has(.proj) #weather { opacity: .35 }
+}

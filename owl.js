@@ -6,7 +6,7 @@
 {
 const INK = '#2a1c14', PALE = '#f1e4c6', GOLD = '#e0a02c', RUST = '#b5532a', TAU = Math.PI * 2;
 const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, links = [...document.querySelectorAll('.mail a')], main = document.querySelector('main'), plain = document.querySelector('a.post');
+const links = [...document.querySelectorAll('.mail a')], main = document.querySelector('main'), plain = document.querySelector('a.post');
 const sheet = (w, h, z) => { const k = document.createElement('canvas'); k.setAttribute('aria-hidden', 'true'); k.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;pointer-events:none;z-index:${z}`; document.body.append(k); return k; };
 const TW = 280, TH = 300, BOX = 200, tree = plain || sheet(TW, TH, 0), bird = sheet(BOX, BOX, 3), post = plain || sheet(60, 50, 2), land = plain || sheet(280, 150, 2);
 let c;                                                               // the sheet being drawn on
@@ -57,9 +57,30 @@ function flying(beat, held, sway) {                                  // the body
   c.save(); c.translate(-2, 1); wing(false); c.restore();
 }
 
-if (plain) {                                                         // hovering under the menu
+function animateOwl(step) {
+  let visible = !plain, frame = 0, last = 0;
+  function tick(t) {
+    if (t - last >= 32) {
+      step(Math.min(.08, (t - last) / 1000));
+      last = t;
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    if (!visible || !siteMotion.active()) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+  if (plain) new IntersectionObserver(([v]) => {
+    visible = v.isIntersecting;
+    sync();
+  }).observe(plain);
+  siteMotion.on(sync);
+}
+if (plain) {
   bird.style.position = 'absolute'; bird.style.zIndex = 5; let size = 1, x = 0, y = 0, now = 0, soft = 1, held = false;
-  const place = () => { const W = innerWidth, n = document.querySelector('nav').getBoundingClientRect(); size = W < 640 ? .66 : Math.min(1.05, Math.max(.86, W / 1300)); x = document.documentElement.clientWidth - (W < 640 ? 52 : 74) * size - (W < 640 ? 0 : 8); y = n.bottom + scrollY + (W < 640 ? 42 : 52) * size; };
+  const place = () => { const W = innerWidth, n = document.querySelector('nav').getBoundingClientRect(); size = W < 640 ? .66 : Math.min(1.05, Math.max(.86, W / 1300)); x = document.documentElement.clientWidth - (W < 640 ? 52 : 74) * size - (W < 640 ? 0 : 8); y = W < 640 ? document.querySelector('.ways').getBoundingClientRect().top + scrollY + 26 : n.bottom + scrollY + 52 * size; };
   const step = dt => {
     now += dt; soft += ((held ? .12 : 1) - soft) * Math.min(1, dt * 7);                                                          // it steadies when you reach for the letter
     const X = x + Math.sin(now * .9) * 5 * size * soft, Y = y + Math.sin(now * 1.7) * 5 * size * soft, sway = Math.sin(now * 2.1) * .09 * soft, beat = now * 11;
@@ -68,7 +89,7 @@ if (plain) {                                                         // hovering
   };
   for (const [on, off] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]) { plain.addEventListener(on, () => { held = true; }); plain.addEventListener(off, () => { held = false; }); }
   place(); step(.14); addEventListener('resize', () => { place(); step(0); }); document.fonts?.ready.then(() => { place(); step(0); });
-  if (!calm) { let last = performance.now(); let beat = 0; const tick = t => { if (Math.floor((performance.timeOrigin + t) / 33.34) === beat) { requestAnimationFrame(tick); return; } beat = Math.floor((performance.timeOrigin + t) / 33.34); step(Math.min(.05, Math.max(0, (t - last) / 1000))); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+  animateOwl(step);
 } else {
 const hello = document.querySelector('.hello'), hush = () => hello?.classList.add('off');     // the owl's first words: gone for good once you reach it, or it flies
 hello?.addEventListener('pointerenter', hush);
@@ -86,16 +107,17 @@ function place() {
 }
 const target = () => { const r = goal.getBoundingClientRect(); return [Math.min(W - 30 * size, r.right + 36 * size), r.top + r.height / 2]; };
 const turn = name => { hush(); state = name; since = now; from = [...spot]; };
-function call(link) { near = link; if (calm || state !== 'sit' && state !== 'go') return; if (state === 'go' && goal === link) return; goal = link; if (state === 'sit') spot = [spot[0], spot[1] - 24 * size]; off = 0; hop = null; turn('go'); const t = target(); long = Math.min(2, Math.max(.75, Math.hypot(t[0] - spot[0], t[1] - spot[1]) / 430)); }
+function call(link) { near = link; if (siteMotion.paused() || state !== 'sit' && state !== 'go') return; if (state === 'go' && goal === link) return; goal = link; if (state === 'sit') spot = [spot[0], spot[1] - 24 * size]; off = 0; hop = null; turn('go'); const t = target(); long = Math.min(2, Math.max(.75, Math.hypot(t[0] - spot[0], t[1] - spot[1]) / 430)); }
 for (const a of links) { a.addEventListener('pointerenter', () => call(a)); a.addEventListener('focus', () => call(a)); a.addEventListener('pointerleave', () => { near = null; }); a.addEventListener('blur', () => { near = null; }); }
 addEventListener('pointermove', e => { mouse = [e.clientX, e.clientY]; }, { passive: true });
 addEventListener('click', e => {                                     // a click on the owl, or just where it was a moment ago
-  if (calm || state !== 'sit' || e.target.closest('a')) return; const x = e.clientX, y = e.clientY, on = o => Math.hypot(x - nest[0] - o * branch, (y - nest[1] + 28 * size) * .85) < 46 * size;
+  if (siteMotion.paused() || state !== 'sit' || e.target.closest('a,button')) return; const x = e.clientX, y = e.clientY, on = o => Math.hypot(x - nest[0] - o * branch, (y - nest[1] + 28 * size) * .85) < 46 * size;
   if (!on(off) && !on(0)) return; e.stopPropagation(); hush(); bite = [x, y]; side = spot[0] <= x ? 1 : -1; if (Math.abs(spot[0] - x) < 12 * size) side = off > 0 ? -1 : 1; off = 0; hop = null; goal = null; spot = [spot[0], spot[1] - 24 * size]; turn('lunge');
 }, true);
 // digging: the hole sits in the land at hole, 3 (in the tree's own units, from the foot of the trunk)
-if (!calm) addEventListener('click', e => {
-  if (e.target.closest('a')) return; const u = (e.clientX - root[0]) / branch, v = (e.clientY - root[1]) / branch;
+addEventListener('click', e => {
+  if (siteMotion.paused() || e.target.closest('button')) return;
+  if (e.target.closest('a,button')) return; const u = (e.clientX - root[0]) / branch, v = (e.clientY - root[1]) / branch;
   if (Math.abs(u) > 92 || v < -16 || v > 28 || digs > 2) return;
   if (!digs) { hole = Math.max(-58, Math.min(52, u)); if (Math.abs(hole) < 36) hole = hole < 0 ? -36 : 36; fill = eaten = 0; }
   digs++; if (digs === 3) since3 = now;
@@ -163,6 +185,6 @@ function step(dt) {
 }
 place(); step(0); addEventListener('resize', () => { place(); step(0); }); document.fonts?.ready.then(() => { place(); step(0); });
 window.owl = { step, get root() { return [...root, branch]; }, get digs() { return [digs, eaten]; }, get state() { return state; }, get off() { return off; }, get spot() { return [...spot]; }, get nest() { return [...nest]; }, size: () => size };                // for checking a single moment
-if (!calm) { let last = performance.now(); const tick = t => { step(Math.min(.05, Math.max(0, (t - last) / 1000))); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+animateOwl(step);
 }
 }
