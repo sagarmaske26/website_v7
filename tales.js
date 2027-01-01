@@ -234,12 +234,13 @@ for (const canvas of document.querySelectorAll('canvas.tale')) {
 
   const tales = { duel, broom, platform }, draw = () => { if (!W) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.lineCap = c.lineJoin = 'round'; tales[canvas.dataset.tale](); };
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!w) return; canvas.width = w * d; canvas.height = h * d; S = h * d / HIGH; W = w * d / S; draw(); };
+  let beat = 0;                                                        // the platform and the broom are drawn 30 times a second
   const still = { duel: 5, broom: 2.4, platform: 13 }[canvas.dataset.tale]; time = calm ? still : 0;
   new ResizeObserver(size).observe(canvas); size();
   canvas.fight = fight; canvas.at = t => { time = t; draw(); };                            // for checking a single moment
   if (calm) continue;
   let seen = false, last = 0, running = false;
-  const tick = t => { if (!seen) { running = false; return; } time += Math.min(.05, (t - last) / 1000); last = t; draw(); requestAnimationFrame(tick); };
+  const tick = t => { if (!seen) { running = false; return; } if (canvas.dataset.tale !== 'duel' && Math.floor(t / 33.3) === beat) { requestAnimationFrame(tick); return; } beat = Math.floor(t / 33.3); time += Math.min(.05, (t - last) / 1000); last = t; draw(); requestAnimationFrame(tick); };
   new IntersectionObserver(([v]) => { seen = v.isIntersecting; if (seen && !running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }).observe(canvas);
 }
 }

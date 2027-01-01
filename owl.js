@@ -68,7 +68,7 @@ if (plain) {                                                         // hovering
   };
   for (const [on, off] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]) { plain.addEventListener(on, () => { held = true; }); plain.addEventListener(off, () => { held = false; }); }
   place(); step(.14); addEventListener('resize', () => { place(); step(0); }); document.fonts?.ready.then(() => { place(); step(0); });
-  if (!calm) { let last = performance.now(); const tick = t => { step(Math.min(.05, Math.max(0, (t - last) / 1000))); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+  if (!calm) { let last = performance.now(); let beat = 0; const tick = t => { if (Math.floor(t / 33.3) === beat) { requestAnimationFrame(tick); return; } beat = Math.floor(t / 33.3); step(Math.min(.05, Math.max(0, (t - last) / 1000))); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 } else {
 const hello = document.querySelector('.hello'), hush = () => hello?.classList.add('off');     // the owl's first words: gone for good once you reach it, or it flies
 hello?.addEventListener('pointerenter', hush);

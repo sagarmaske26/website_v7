@@ -15,9 +15,8 @@ wand.innerHTML = `<svg viewBox="0 0 150 150" width="${SIZE}" height="${SIZE}" st
 <path d="M164.0 -5.9Q165.6 0 164.0 5.9M167.2 -6.0Q168.8 0 167.2 6.0M170.4 -5.6Q172.0 0 170.4 5.6" stroke="#8a5a40" stroke-width="1"/></g></svg>`;
 const pic = wand.firstChild, sky = document.createElement('canvas'); sky.id = 'magic'; sky.setAttribute('aria-hidden', 'true');
 document.body.append(sky, wand);
-const c = sky.getContext('2d'); let W, H, D;
-const fit = () => { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; sky.width = W * D; sky.height = H * D; };
-fit(); addEventListener('resize', fit);
+const c = sky.getContext('2d'), BOX = 180; let D = 1, ox = 0, oy = 0;      // the sparks get a small sheet around the click, and none at all in between
+const lay = () => { ox = Math.round(x - BOX / 2); oy = Math.round(y - BOX / 2); D = Math.min(2, devicePixelRatio || 1); sky.width = sky.height = BOX * D; sky.style.transform = `translate(${ox}px,${oy}px)`; sky.style.display = 'block'; };
 
 let x = 0, y = 0, cast = null, bits = [], going = false, hide;
 // The swing turns about the grip, as a wrist would: [time, sideways, up or down, turn].
@@ -42,7 +41,7 @@ function spark(px, py, n = 11) {
   bits.push({ x: px, y: py, vx: 0, vy: 0, life: 1, fade: .08, flash: true });
 }
 function loop(now) {
-  c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, sky.width, sky.height); c.setTransform(D, 0, 0, D, -ox * D, -oy * D);
   if (cast) {
     if ((now - cast.at) / LEN >= LAND) { spark(x, y); cast.hit?.(); cast = null; }
   }
@@ -50,14 +49,14 @@ function loop(now) {
     p.life -= p.fade; if (p.life <= 0) return;
     c.globalAlpha = Math.min(1, p.life * 1.4);
     if (p.flash) { const r = 17 * (1.3 - p.life), g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, '#fffbe6'); g.addColorStop(.35, 'rgba(255,206,84,.75)'); g.addColorStop(1, 'rgba(255,170,40,0)'); c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.fill(); return; }
-    p.vx *= .955; p.vy = p.vy * .955 + .04; const ox = p.x, oy = p.y; p.x += p.vx; p.y += p.vy;
+    p.vx *= .955; p.vy = p.vy * .955 + .04; const px = p.x, py = p.y; p.x += p.vx; p.y += p.vy;
     c.strokeStyle = c.fillStyle = p.k;
     // A dark edge keeps the gold visible on pale paper.
     if (p.star) { const r = p.s * 2.4 * p.life + 1.2; for (const [k, w] of [['#7a3a10', 1.9], [p.k, 1]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); for (let j = 0; j < 4; j++) { const a = j * .785; c.moveTo(p.x - r * Math.cos(a), p.y - r * Math.sin(a)); c.lineTo(p.x + r * Math.cos(a), p.y + r * Math.sin(a)); } c.stroke(); } }
-    else for (const [k, w] of [['#7a3a10', p.s + .8], [p.k, p.s]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(ox - p.vx, oy - p.vy); c.lineTo(p.x, p.y); c.stroke(); }
+    else for (const [k, w] of [['#7a3a10', p.s + .8], [p.k, p.s]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(px - p.vx, py - p.vy); c.lineTo(p.x, p.y); c.stroke(); }
   });
   c.globalAlpha = 1; bits = bits.filter(p => p.life > 0);
-  if (cast || bits.length) requestAnimationFrame(loop); else { going = false; c.clearRect(0, 0, W, H); }
+  if (cast || bits.length) requestAnimationFrame(loop); else { going = false; sky.style.display = 'none'; }
 }
 const run = () => { if (!going) { going = true; requestAnimationFrame(loop); } };
 
@@ -84,7 +83,7 @@ addEventListener('click', e => {
   if (still) { put(); return; }
   const el = e.target.closest?.('.lifts');
   cast = { at: performance.now(), hit: el && (() => { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); el.addEventListener('animationend', () => el.classList.remove('up'), { once: true }); }) };
-  put(); swish(); run();
+  put(); lay(); swish(); run();
 });
 }
 

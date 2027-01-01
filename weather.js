@@ -310,16 +310,26 @@ function monsoon() {
   for (const h of all.sort((m, n) => m.y - n.y)) for (const [j, dx, dy, r] of [[0, -14, 1, 12], [1, 14, 2, 11], [2, -2, -8, 15], [3, 1, 4, 11]]) puff(L, h.x + dx * h.k, h.y + dy * h.k, r * h.k * (.9 + .25 * hash(h.id + j)), -Math.PI / 2 + dx * .045, h.dark * (j === 3 ? 1 : .6), h.id + j, 1.7);
   if (blue) { L.globalCompositeOperation = 'source-atop'; L.globalAlpha = .22; L.drawImage(blue, 200, 100, 1000, 700, -400, -400, 800, 800); }
   flat(c); c.globalAlpha = here * veil; c.drawImage(layer, 0, 0, W, H); c.globalAlpha = 1;
+  if (W >= 640) soften();
+}
+// The half of the globe under the CV is out of focus: drawn small, then large again. (A blur in the style sheet was far slower.)
+let small, tiny;
+function soften() {
+  const make = () => inWorker ? new OffscreenCanvas(1, 1) : document.createElement('canvas'), edge = Math.round(X * D), w = Math.ceil(X / 2), h = Math.ceil(H / 2);
+  small = small || make(); tiny = tiny || make(); if (small.width !== w || small.height !== h) { small.width = w; small.height = h; tiny.width = Math.ceil(w / 2); tiny.height = Math.ceil(h / 2); }
+  const a = small.getContext('2d'), b = tiny.getContext('2d'); for (const k of [a, b]) { k.globalCompositeOperation = 'copy'; k.imageSmoothingQuality = 'medium'; }
+  a.drawImage(canvas, 0, 0, edge, canvas.height, 0, 0, w, h); b.drawImage(small, 0, 0, tiny.width, tiny.height); a.drawImage(tiny, 0, 0, w, h); b.drawImage(small, 0, 0, tiny.width, tiny.height); a.drawImage(tiny, 0, 0, w, h);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, edge, canvas.height); c.drawImage(small, 0, 0, edge, canvas.height);
 }
 
 function draw() { if (!W) return; flat(c); c.globalAlpha = 1; c.clearRect(0, 0, W, H); ({ cyclone, waterspout, monsoon })[kind](); }
 let seen = true, last = 0, due = 0, frames = 0;
 const again = globalThis.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
 function tick(t) {
-  again(tick); if (!seen) { last = t; return; } if (t < due) return;
+  again(tick); if (!seen) { last = t; return; } if (t < due - 4) return;
   const dt = Math.min(.12, (t - last) / 1000); last = t; clock += dt; spin -= dt * mix(.1, .5, ss(0, .5, g)) * (1 - .5 * ss(.75, 1, g));
   if (g < 1) g = Math.min(1, g + dt / LIFE); else { e += dt / REST; if (e >= 1) { e = 0; g = 0; } }
-  const began = performance.now(); draw(); if (!inWorker) due = t + (performance.now() - began) * 1.6;   // leave the page some room
+  const began = performance.now(); draw(); due = t + Math.max(42, (performance.now() - began) * 1.6);   // 24 drawings a second, and leave the page some room
   frames++;
 }
 size(w0, h0, d0); if (!calm) again(tick);
@@ -327,8 +337,8 @@ return { size, see(v) { seen = v; }, at(h, d = 0) { g = h; e = d; draw(); }, inf
 }
 
 const load = async base => Promise.all(['blue', 'ochre'].map(async n => {
-  if (!inWorker) return new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = `art/${n}.webp?v=13ddb6f7`; });
-  const r = await fetch(new URL(`art/${n}.webp?v=13ddb6f7`, base)); if (!r.ok) throw new Error(n); return createImageBitmap(await r.blob());
+  if (!inWorker) return new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = `art/${n}.webp?v=7f0e1a62`; });
+  const r = await fetch(new URL(`art/${n}.webp?v=7f0e1a62`, base)); if (!r.ok) throw new Error(n); return createImageBitmap(await r.blob());
 }));
 
 if (inWorker) {
