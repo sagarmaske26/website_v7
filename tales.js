@@ -22,26 +22,56 @@ function play(canvas, kind, calm, report = () => {}) {
   }
   const scarf = (x, y, t, long) => { const a = Math.sin(t * 5) * 3, b = Math.sin(t * 5 + 1.4) * 4; c.lineCap = 'butt'; const d = `M${x + 5} ${y}C${x} ${y + 4} ${x - 5} ${y + 2} ${x - 8} ${y}C${x - 8 - long * .4} ${y - 2 + a} ${x - 8 - long * .7} ${y + 5 + a} ${x - 8 - long} ${y + 2 + b}`; shape(d, null, INK, 7); shape(d, null, RUST, 4.8); c.setLineDash([3, 5]); shape(d, null, GOLD, 4.8); c.setLineDash([]); c.lineCap = 'round'; };
 
-  function hero(t, lift) {                                           // feet at 0,0
-    const s = Math.sin(t * 2.6) * 4;
-    shape(`M-6 -56C-20 -44 -26 -24 ${-38 + s} ${-9 + s * .4}L${-27 + s * .6} -10L-23 -2L-8 -3Z`, '#4a3326');
-    shape('M-7 -57C-12 -40 -15 -18 -15 0L-4 -2L2 0L9 -2L15 0C13 -20 11 -40 7 -57Z', INK);
-    shape('M1 -54C0 -36 1 -18 2 -4M-7 -40C-9 -26 -10 -14 -10 -5', null, '#8b6a50', 1);
+  // Lower the shoulders while the knees fold forward and boots slide back.
+  function kneel(k, long) {
+    if(k<=0)return;
+    const height=long?31:24, color=long?'#1f2b27':'#423631';
+    for(const side of [1,-1]){
+      const hip=[side*5,-height+11*k], knee=[side*5+(side===1?15:10)*k,-13+8*k];
+      const ankle=[side*5-15*k,-4];
+      limb([hip,knee,ankle],9,color);
+      limb([ankle,[ankle[0]-8*k,-3]],5,'#553822');
+    }
+  }
+  function hero(t,lift,k,look) {
+    kneel(k,false);
+    const s=Math.sin(t*2.6)*4;
+    c.save(); c.translate(0,22*k);
+    const hem=-31*k;
+    shape(`M-6 -56C-20 -44 -26 ${-24-15*k} ${-38+s} ${-9+s*.4+hem*.7}L-27 ${-10+hem*.72}L-23 ${-2+hem}L-8 ${-3+hem}Z`,'#4a3326');
+    shape(`M-7 -57Q-15 -36 -15 ${hem}L-4 ${hem-2}L2 ${hem}L9 ${hem-2}L${15+4*k} ${hem}Q12 -40 7 -57Z`,INK);
+    shape(`M1 -54L2 ${hem-4}M-7 -40L-10 ${hem-5}`,null,'#8b6a50',1);
     const hx = 23, hy = mix(-30, -55, lift); shape(`M3 -55C10 -54 15 ${hy - 3} ${hx} ${hy - 3.4}L${hx} ${hy + 3.4}C15 ${hy + 9} 9 -42 2 -43Z`, INK); disc(hx + 2, hy, 2.9, PALE, INK, 1.1);
     shape(`M${hx + 3} ${hy}L${hx + 18} ${hy + mix(8, -3, lift)}`, null, INK, 2.6); shape(`M${hx + 5} ${hy}L${hx + 17} ${hy + mix(7.4, -2.8, lift)}`, null, '#9a6a42', 1);
-    scarf(0, -58, t, 20); head(1, -68, Math.sin(t * 3) * 1);
-    return [hx + 18, hy + mix(8, -3, lift)];
+    scarf(0, -58, t, 20); if(look<.1) head(1,-68,Math.sin(t*3));
+    else at(1-2*look,-68-2*look,-.16*look,1,()=>{
+      // Turn the glasses and eyes towards the viewer.
+      c.scale(1+.21*look,1+.21*look);
+      disc(0,0,8,PALE);
+      shape('M-8 1L-11 -6L-8 -5L-9 -12L-4 -9L-2 -15L2 -10L8 -13L7 -8L11 -9L8 0L5 -5L2 -3L-2 -6L-5 -3L-7 -4Z',INK);
+      const offset=3*(1-look);
+      for(const side of [-1,1]){
+        const x=offset+3.6*side;
+        disc(x,0,2.9,PALE,INK,1.1);disc(x,.1,.95,INK,null);
+      }
+      shape('M-1 0H1M-5 -4L-2 -5M2 -4H5M-2 5L2 4',null,INK,1.15);
+    });
+    c.restore();
+    return [hx + 18, 22*k + hy + mix(8, -3, lift)];
   }
-  function dark(t, lift, back) {                                     // the tall one, drawn facing right and then flipped
-    const s = Math.sin(t * 2.1) * 5, k = '#1f2b27';
-    shape(`M-6 -70C-24 -52 -30 -28 ${-46 + s} -12L${-36 + s} -11L${-40 + s} -1L-26 -6L-20 1L-8 -3Z`, '#33443d');
-    shape('M-8 -72C-15 -50 -20 -20 -22 0L-13 -4L-6 1L2 -4L9 1L19 -2C15 -24 13 -50 8 -72Z', k);
-    shape('M0 -66C-2 -44 -1 -20 1 -7M-8 -52C-12 -34 -13 -18 -14 -8M7 -46C9 -30 10 -18 11 -7', null, '#71867a', 1);
+  function dark(t, lift, back, drop) {
+    kneel(drop,true);
+    c.save();c.translate(0,29*drop);
+    const s=Math.sin(t*2.1)*5,k='#1f2b27', hem=-38*drop;
+    shape(`M-6 -70Q-24 -53 ${-46+s} ${-12+hem*.77}L-36 ${-10+hem}L-27 ${hem}L-8 ${hem-3}Z`,'#33443d');
+    shape(`M-8 -72Q-17 -46 -22 ${hem}L-13 ${hem-4}L-6 ${hem+1}L2 ${hem-4}L9 ${hem+1}L21 ${hem}Q14 -44 8 -72Z`,k);
+    shape(`M0 -66L1 ${hem-7}M-8 -52L-14 ${hem-8}M7 -51L11 ${hem-7}`,null,'#71867a',1);
     const hx = 25, hy = mix(-38, -67, lift); shape(`M3 -71C11 -70 18 ${hy - 4} ${hx} ${hy - 4}L${hx - 1} ${hy + 12}L${hx - 7} ${hy + 7}C12 ${hy + 14} 8 -54 2 -56Z`, k); shape(`M${hx} ${hy - 1}L${hx + 6} ${hy - 2.4}M${hx} ${hy + 1}L${hx + 6} ${hy}`, null, PALE, 2); 
     shape(`M${hx + 4} ${hy - 1}L${hx + 21} ${hy + mix(8, -2, lift)}`, null, INK, 3); shape(`M${hx + 5} ${hy - 1}L${hx + 20} ${hy + mix(7.5, -2, lift)}`, null, PALE, 1.4);
-    at(2, -80, back * -.3, 1, () => { shape('M-4 9C-5 5 -8 2 -7.500 -4C-7 -11 2 -13 6 -8.500C8.500 -5 7 -2 7.600 .5C7.800 3 6 3.500 6 5.500C5 8.500 1 8 1 10Z', PALE); shape('M2 -2.600L6.300 -1.400M3.500 4.500L6 4.200', null, INK, 1.2); disc(4.6, -.6, .9, '#a3261c', null); });
+    at(2, -80, back * -.3 + drop*.85, 1, () => { shape('M-4 9C-5 5 -8 2 -7.500 -4C-7 -11 2 -13 6 -8.500C8.500 -5 7 -2 7.600 .5C7.800 3 6 3.500 6 5.500C5 8.500 1 8 1 10Z', PALE); shape('M2 -2.600L6.300 -1.400M3.500 4.500L6 4.200', null, INK, 1.2); disc(4.6, -.6, .9, '#a3261c', null); });
     shape('M-9 -70C-7 -78 -6 -75 -1 -71C4 -69 8 -74 9 -71L8 -64L-9 -64Z', k);
-    return [hx + 21, hy + mix(8, -2, lift)];
+    c.restore();
+    return [hx + 21, 29*drop + hy + mix(8, -2, lift)];
   }
   const rock = (x, id) => at(x, 150, 0, 1, () => { shape(`M-46 9C-44 -1 -34 -2 -28 -6C-18 -12 14 -12 24 -7C32 -3 42 -1 46 9C30 14 -30 14 -46 9Z`, '#c9ad80'); shape('M-30 2L-20 -4M-16 6L-5 -1M6 7L16 0M25 5L31 0', null, INK, 1); shape(`M-58 ${13 + Math.sin(time + id)}C-44 19 -30 13 -16 17S16 19 30 15S50 18 60 13`, null, INK, 1.4); });
   function beam(a, b, col, id) {
@@ -82,19 +112,33 @@ function play(canvas, kind, calm, report = () => {}) {
   // They fight on and on, and the point where the spells meet follows the cursor. Only a click on the dark wizard ends it
   // (the rest of the story then plays once and the fight begins again). A click on the young one just earns a remark.
   const fight = { t: 0, was: null, slain: false, m: .5, y: 0, said: -9, mouse: null, L: 0, R: 0 };
-  const poke = ([x, y]) => {
-    const on = at => Math.abs(x - at) < 36 && y > 40 && y < 164;
-    if (on(fight.R) && fight.t < 6) fight.slain = true; else if (on(fight.L) && fight.t < 10) fight.said = time;
+  const poke = ([x,y]) => {
+    if(kind!=='duel'||fight.slain||y<38||y>164)return;
+    const right=Math.abs(x-fight.R)<37, left=Math.abs(x-fight.L)<37;
+    if(!left&&!right)return;
+    fight.slain=right;
+    fight.t=right?5.45:5;
+    fight.said=time;
+    fight.once=!seen;
+    calm=false;
+    wake();
   };
   function duel() {
     const half = Math.min(Math.max(205, W * .3), W / 2 - 62), L = W / 2 - half, R = W / 2 + half, far = W - L + 170, D = 1 + far / 330, T = 11.2 + D + 1.3;
     const dt = fight.was === null || time < fight.was ? 0 : time - fight.was; fight.was = time; fight.L = L; fight.R = R; fight.t += dt;
-    if (calm) fight.t = 5; else if (!fight.slain) fight.t = Math.min(fight.t, 5); else if (fight.t > 2.1 && fight.t < 6) fight.t = 6; if (fight.t >= T) { fight.t -= T; fight.slain = false; }
+    if (calm) fight.t = 5; else if (!fight.slain) fight.t = Math.min(fight.t, 5); if (fight.t >= T) { fight.t = fight.once?5:fight.t-T; fight.slain=false; fight.once=false; }
+    const age=time-fight.said;
+    if(!fight.slain && age>=2.85)fight.once=false;
+    const knee=fight.slain?0:ss(0,.43,age)*(1-ss(2.22,2.8,age));
+    const glance=ss(.4,.72,age)*(1-ss(1.98,2.25,age))*knee;
     const t = fight.t;
     const back = ss(T - 1, T, t), lift = ss(.5, 1.3, t) * (1 - ss(8.5, 9.2, t)), gone = ss(7.5, 8.3, t) * (1 - back), push = ss(6.2, 7.4, t) * (1 - ss(8.4, 8.5, t)), sat = ss(10.45, 10.75, t);
     rock(L, 1); rock(R, 2); let a, b;
-    const shown = Math.max(1 - sat, back); c.globalAlpha = shown; at(L, 143 - 12 * ss(10.3, 10.6, t) * (1 - back), 0, 1, () => { a = hero(time, lift); }); c.globalAlpha = 1; a = [L + a[0], 143 + a[1]];
-    c.globalAlpha = 1 - gone; at(R + push * 5, 143, push * .07, -1, () => { b = dark(time, lift * (1 - gone), push); }); c.globalAlpha = 1; b = [R + push * 5 - b[0], 143 + b[1]];
+    const shown = Math.max(1 - sat, back); c.globalAlpha = shown; at(L, 143 - 12 * ss(10.3, 10.6, t) * (1 - back), 0, 1, () => { a = hero(time,lift,knee,glance); }); c.globalAlpha = 1; a = [L + a[0], 143 + a[1]];
+    const drop=ss(6.48,7.06,t)*(1-back);
+    c.globalAlpha=1-gone;
+    at(R+push*5,143,0,-1,()=>{ b=dark(time,lift*(1-gone)*(1-.73*drop),push,drop); });
+    c.globalAlpha=1;b=[R+push*5-b[0],143+b[1]];
     const core = [R, 88], draw = ss(8.2, 9.1, t);                    // his smoke winds itself up into one bright point
     if (gone > 0 && draw < 1 || back > 0) for (let i = 0; i < 26; i++) {
       const k = gone, in_ = back > 0 ? 0 : draw, x = (hash(i) - .5) * 40 * (1 + k) + Math.sin(time * 2 + i) * 3, y = 55 - hash(i + 40) * 84 - 26 * k * hash(i + 9), r = 1 - in_, w = in_ * (3 + 2 * hash(i + 20));
@@ -109,8 +153,8 @@ function play(canvas, kind, calm, report = () => {}) {
       const calmly = ss(9.1, 9.6, t), lead = 1.15 * 16 * Math.log(1 + Math.exp((x + 125 - R) / 16));      // the ball hovers where it was born, and flees only when he is close
       ball(R + lead + 9 * calmly * Math.sin(time * 2.3), 88 - 22 * ss(0, 160, lead) + 12 * calmly * Math.sin(time * 3.9), 1); if (t > 9.3) flyer(x, y, tilt, 1, sat, ss(40, 160, go));
     }
-    const says = time - fight.said, loud = ss(0, .18, says) * (1 - ss(1.9, 2.2, says)) * (1 - sat);
-    if (loud > 0) at(L + 8, 56, 0, 1, () => { c.globalAlpha = Math.min(1, loud * 1.5); c.scale(.6 + .4 * loud, .6 + .4 * loud); c.font = '600 23px Garamond, Georgia, serif'; const w = c.measureText('Really?').width; shape(`M4 -7L-2 7L16 -7H${w + 12}Q${w + 22} -7 ${w + 22} -17V-32Q${w + 22} -42 ${w + 12} -42H-4Q-14 -42 -14 -32V-17Q-14 -7 -4 -7Z`, '#f9efd6', INK, 1.7); c.fillStyle = INK; c.fillText('Really?', 3, -17); c.globalAlpha = 1; });
+    const word=fight.slain?"Yes!":"Really?", says=age-(fight.slain?0:.42), loud=ss(0,.18,says)*(1-ss(1.6,1.9,says)) * (1 - sat);
+    if (loud > 0) at(L + 8, 56 + 17*knee, 0, 1, () => { c.globalAlpha = Math.min(1, loud * 1.5); c.scale(.6 + .4 * loud, .6 + .4 * loud); c.font = '600 23px Garamond, Georgia, serif'; const w = c.measureText(word).width; shape(`M4 -7L-2 7L16 -7H${w + 12}Q${w + 22} -7 ${w + 22} -17V-32Q${w + 22} -42 ${w + 12} -42H-4Q-14 -42 -14 -32V-17Q-14 -7 -4 -7Z`, '#f9efd6', INK, 1.7); c.fillStyle = INK; c.fillText(word, 3, -17); c.globalAlpha = 1; });
     const shot = ss(1.5, 1.9, t); if (shot <= 0 || t > 7.8) return;
     const p = fight.mouse, pull = p ? Math.min(.93, Math.max(.07, (p[0] - a[0]) / (b[0] - a[0]))) + .012 * Math.sin(time * 4.3) : .5 + .13 * Math.sin(time * 1.7) + .05 * Math.sin(time * 4.3), dy = p ? p[1] - a[1] : 0;
     fight.m = mix(fight.m, pull, 1 - Math.exp(-dt * 7)); fight.y = mix(fight.y, dy * Math.exp(-Math.abs(dy) / 80), 1 - Math.exp(-dt * 7));      // near the spells it follows up and down a little too
@@ -363,7 +407,7 @@ function play(canvas, kind, calm, report = () => {}) {
   const still = { duel: 5, broom: 2.4, platform: 0 }[kind]; time = calm ? still : kind === 'broom' ? 2 : 0;     // on Research he is already in sight when the page opens
   let seen = false, last = 0, running = false, beat = 0;
   const tick = t => {                                                  // 15 fps for the illustrated footer
-    if (!seen && !action) { running = false; return; } const now = Math.floor((performance.timeOrigin + t) / 66.67); if (now === beat) { again(tick); return; }
+    if (!seen && !action && !fight.once) { running = false; return; } const now = Math.floor((performance.timeOrigin + t) / 66.67); if (now === beat) { again(tick); return; }
     beat = now;
     const dt=Math.min(.12,Math.max(0,t-last)/1000); last=t;
     if(action){
@@ -388,7 +432,7 @@ function play(canvas, kind, calm, report = () => {}) {
       wake();
     },
     size(w, h, d) { if (!w || !h || (S === h * d / HIGH && W === w * d / S)) return; canvas.width = w * d; canvas.height = h * d; S = h * d / HIGH; W = w * d / S; draw(); },
-    see(v) { seen = v; if(!v && action){action=null;draw()} if (seen) calm = false; if (seen && !running) { running = true; last = performance.now(); again(tick); } },
+    see(v) { seen = v; fight.once=false; if(!v && action){action=null;draw()} if (seen) calm = false; if (seen && !running) { running = true; last = performance.now(); again(tick); } },
     mouse(p) { fight.mouse = p; }, poke, at(t) { time = t; draw(); },
   };
 }
@@ -476,7 +520,7 @@ if (inWorker) {
     const spot = e => { const r = canvas.getBoundingClientRect(), k = HIGH / r.height; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
     for (const n of ['pointermove', 'pointerdown']) addEventListener(n, e => playing() && tell({ mouse: spot(e) }), { passive: true });
     document.addEventListener('mouseleave', () => tell({ mouse: null }));
-    addEventListener('click', e => { if (playing() && !e.target.closest('a,button')) tell({ poke: spot(e) }); });
+    addEventListener('click', e => { if (inView && !e.target.closest('a,button')) tell({ poke: spot(e) }); });
   }
 }
 }
