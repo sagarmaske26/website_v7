@@ -301,14 +301,22 @@ function play(canvas, kind, calm, report = () => {}) {
     }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(s.k, x0, y0); c.restore();
   }
+  // Only the wall control can start a crossing. Keep ambient time separate
+  // from the journey so resizing or leaving the tab cannot open the gate.
+  let crossing=null;
   function platform() {
     const wall = Math.round(Math.min(400, Math.max(165, W * .39))), L = wall - 21, R = wall + 21, v = 135, K = .7, cars = Math.min(9, Math.max(1, Math.ceil(((W - R - 340) / K - 262) / 134) + 1)), long = (262 + 134 * (cars - 1)) * K, back0 = W - long - 14, pull = 23 * Math.max(1, long / 420);
-    // he walks up, stops before the wall (S), looks about for a while, and then runs at it
+    // S is the waiting spot. T0 marks the start of the run.
     const S = Math.max(14, L - 132), stroll = W > 900 ? 92 : 72, Ta = (S + 150) / stroll, T0 = Ta + 4.3, stop = R + 34, cruise = (stop - S - 60) / v + .2, T1 = T0 + cruise + 120 / v, door = Math.max(stop, back0 - 22), walk = (door - stop) / (W > 900 ? 62 : 46);
-    const look = 2.6, T2 = T1 + look, T3 = T2 + walk, off = Math.sqrt((long + 110) / pull), T4 = T3 + 2.9, T = T4 + off + 2.4, t = time % T, q = Math.min(Math.max(0, t - T0), T1 - T0);
+    const look = 2.6, T2 = T1 + look, T3 = T2 + walk, off = Math.sqrt((long + 110) / pull), T4 = T3 + 2.9, T = T4 + off + 2.4, elapsed = crossing===null ? 0 : time-crossing;
+    if(crossing!==null && elapsed>=T-T0+.35){
+      crossing=null; time=0;
+      report('ready');
+    }
+    const t = crossing===null ? Ta + (time+2.72)%4.25 : T0 + elapsed - .35, q = Math.min(Math.max(0, t - T0), T1 - T0);
     const ran = q < .4 ? v * q * q / .8 : q < cruise ? v * (q - .2) : stop - S - 60 + 60 * (1 - (1 - (q - cruise) / (120 / v)) ** 2), on = walk ? ss(T2, T3, t) : 0, came = t < Ta ? t * stroll : S + 150, roll = came + ran + on * (door - stop), x = roll - 150;
     const pace = Math.max(.5 * (1 - ss(Ta - .25, Ta, t)), ss(T0, T0 + .25, t) * (1 - ss(T0 + cruise - .1, T1, t)), walk ? .5 * ss(T2, T2 + .4, t) * (1 - ss(T3 - .5, T3, t)) : 0), tc = T0 + (R - 120 - S) / v + .2;      // the steam starts to lift as the trolley comes through
-    const u = t - Ta, side = (a, b) => ss(a, a + .22, u) - ss(b, b + .22, u), turn = 1 - 2 * (side(.95, 1.75) + side(2.4, 3.5)), scratch = side(2.5, 3.45) < .02 ? 0 : side(2.5, 3.45);                              // right, left, right, left again with a scratch of the head
+    const u = crossing===null ? t-Ta : 4.2, side = (a, b) => ss(a, a + .22, u) - ss(b, b + .22, u), turn = 1 - 2 * (side(.95, 1.75) + side(2.4, 3.5)), scratch = side(2.5, 3.45) < .02 ? 0 : side(2.5, 3.45);                              // right, left, right, left again with a scratch of the head
     const aboard = t > T3 + 1.5, go = Math.max(0, t - T4), gone = pull * go * go, again = ss(T - 1.5, T - .5, t);      // the steam starts to lift as the trolley comes through
     once('back', [0, 0, W, 170], () => {
     shape(`M0 24H${W}M0 29H${W}`, null, 'rgba(42,28,20,.4)', 1); for (let i = 0; i < W / 22; i++) shape(`M${i * 22} 29l11 -5l11 5`, null, 'rgba(42,28,20,.3)', .8);
@@ -352,7 +360,7 @@ function play(canvas, kind, calm, report = () => {}) {
   }
 
   const draw = () => { if (!W) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.lineCap = c.lineJoin = 'round'; ({ duel, broom, platform })[kind](); };
-  const still = { duel: 5, broom: 2.4, platform: 13 }[kind]; time = calm ? still : kind === 'broom' ? 2 : 0;     // on Research he is already in sight when the page opens
+  const still = { duel: 5, broom: 2.4, platform: 0 }[kind]; time = calm ? still : kind === 'broom' ? 2 : 0;     // on Research he is already in sight when the page opens
   let seen = false, last = 0, running = false, beat = 0;
   const tick = t => {                                                  // 15 fps for the illustrated footer
     if (!seen && !action) { running = false; return; } const now = Math.floor((performance.timeOrigin + t) / 66.67); if (now === beat) { again(tick); return; }
@@ -369,6 +377,9 @@ function play(canvas, kind, calm, report = () => {}) {
     if(!running){running=true;last=performance.now();again(tick)}
   }
   return {
+    guide(){
+      if(kind==='platform' && crossing===null)crossing=time;
+    },
     gesture(type){
       if(kind!=='broom')return;
       if(action)return;
@@ -389,27 +400,56 @@ if (inWorker) {
       show = play(m.canvas, m.kind, m.calm, points => postMessage({points}));
       if (m.kind === 'duel' && globalThis.FontFace) { const f = new FontFace('Garamond', `url(${m.base}fonts/cormorant-garamond-latin-700-normal.woff2?v=a89a36da)`, { weight: '700' }); f.load().then(() => self.fonts.add(f)).catch(() => {}); }   // for the one word he says
     }
-    if (m.w) show.size(m.w, m.h, m.d); for (const k of ['see', 'mouse', 'poke', 'at', 'gesture']) if (k in m) show[k](m[k]);
+    if (m.w) show.size(m.w, m.h, m.d); for (const k of ['see', 'mouse', 'poke', 'at', 'gesture', 'guide']) if (k in m) show[k](m[k]);
   };
 } else {
   const calm = siteMotion.paused(), src = document.currentScript.src, base = src ? new URL('.', src).href : '';
   for (let canvas of document.querySelectorAll('canvas.tale')) {
-    const kind = canvas.dataset.tale, box = () => ({ w: canvas.clientWidth, h: canvas.clientHeight, d: Math.min(2, devicePixelRatio || 1) }); let tell, inView = false;
+    const kind = canvas.dataset.tale, gate = kind==='platform' && canvas.parentElement.querySelector('.gate');
+    const box = () => ({ w: canvas.clientWidth, h: canvas.clientHeight, d: Math.min(2, devicePixelRatio || 1) }); let tell, inView = false;
     const playing = () => inView && siteMotion.active() &&
       (kind !== 'platform' || !document.querySelector('.sheet .sec[open]'));
-    const sync = () => tell?.({ see: playing() });
-    const sized = new ResizeObserver(() => tell(box())), shown = new IntersectionObserver(([v]) => { inView = v.isIntersecting; sync(); });
-    const watch = () => { sized.disconnect(); shown.disconnect(); sized.observe(canvas); shown.observe(canvas); canvas.at = t => tell({ at: t }); };      // at: for checking a single moment
+    const sync = () => {
+      if(!gate)return tell?.({ see:playing() });
+      gate.disabled=!inView || document.hidden || !!document.querySelector('.sheet .sec[open]');
+      if(!siteMotion.paused())delete gate.dataset.once;
+      if(gate.dataset.busy)gate.setAttribute('aria-disabled','true');
+      tell?.({see:!gate.disabled && (siteMotion.active() || !!gate.dataset.once)});
+    };
+    const sized = new ResizeObserver(() => {placeGate();tell(box())}), shown = new IntersectionObserver(([v]) => { inView = v.isIntersecting; sync(); });
+    const placeGate = () => {
+      if(!gate||!canvas.clientHeight)return;
+      const scale=canvas.clientHeight/HIGH;
+      const wall=Math.round(Math.min(400,Math.max(165,canvas.clientWidth/scale*.39)));
+      gate.style.left=wall*scale+'px';
+      gate.style.width=Math.max(44,scale*46)+'px';
+    };
+    const watch = () => { placeGate(); sized.disconnect(); shown.disconnect(); sized.observe(canvas); shown.observe(canvas); canvas.at = t => tell({ at: t }); };      // at: for checking a single moment
     let targets=null;
-    const here = () => { const show = play(canvas, kind, calm, p=>{targets=p}); tell = m => { if (m.w) show.size(m.w, m.h, m.d); for (const k of ['see', 'mouse', 'poke', 'at', 'gesture']) if (k in m) show[k](m[k]); }; tell(box()); watch(); };
+    const receive = p => {
+      if(kind==='broom')targets=p;
+      if(gate && p==='ready'){
+        delete gate.dataset.busy; delete gate.dataset.once; sync();
+        gate.removeAttribute('aria-disabled');
+      }
+    };
+    const here = () => { const show = play(canvas, kind, calm, receive); tell = m => { if (m.w) show.size(m.w, m.h, m.d); for (const k of ['see', 'mouse', 'poke', 'at', 'gesture', 'guide']) if (k in m) show[k](m[k]); }; tell(box()); watch(); };
     try {
       const worker = new Worker(document.currentScript.src), off = canvas.transferControlToOffscreen();
-      if(kind==='broom')worker.onmessage=e=>{targets=e.data.points};
+      if(kind==='broom'||gate)worker.onmessage=e=>receive(e.data.points);
       worker.onerror = () => { worker.terminate(); const fresh = canvas.cloneNode(); canvas.replaceWith(fresh); canvas = fresh; here(); };
       worker.postMessage({ canvas: off, kind, calm, base, ...box() }, [off]); tell = m => worker.postMessage(m); canvas.inWorker = true; watch();
     } catch { here(); }
     siteMotion.on(sync);
     if (kind === 'platform') document.addEventListener('toggle', sync, true);
+    if(gate)gate.onclick=()=>{
+      if(gate.disabled || gate.dataset.busy)return;
+      gate.dataset.busy='1';
+      // A tap in still mode plays just the requested journey.
+      if(siteMotion.paused())gate.dataset.once='1';
+      tell({guide:true});
+      sync();
+    };
     if(kind==='broom'){
       let hit=null;
       // Leave the canvas transparent to links and scrolling. Test only the two drawings.
