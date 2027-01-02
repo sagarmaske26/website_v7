@@ -35,22 +35,33 @@ h1 span{color:#8cf7c9}
 .hand i{font:700 15px monospace;color:#f8f4dc;border:1px solid #83978e;padding:3px 8px;border-radius:4px}
 .hand.out{color:#91a39c;border-color:#435351}
 .out b{font-size:20px}
-#again{margin:12px auto;background:#fff1b6;color:#102221}
+#again,#split{margin:0 auto 14px;background:#fff1b6;color:#102221}
 details{margin-top:24px;text-align:left;background:#0d1f1e;border-radius:10px;padding:12px 16px;color:#d9e8dc}
 summary{cursor:pointer;font-weight:700}
 footer{margin-top:18px;font:13px monospace;color:#b4c7be}
 @media(max-width:480px){.hand svg{width:53%}.hands{gap:10px}main{padding:16px 12px}.modes{margin:18px 0 14px}button{padding:10px}#log{font-size:14px}footer{font-size:12px}}
 @media(max-height:700px){.hand svg{height:83px}.team+.team{margin-top:12px}.modes,details{margin-top:12px}#log{margin-bottom:10px}}
+#board {position:relative}
+.hand.sending {border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.hand.receiving {border:2px dashed var(--ink)}
+.hand.hit {background:#fff3c9;color:#112927;box-shadow:0 0 22px #ffde8299}
+.hand.hit i {color:#112927;border-color:#112927}
+.hand.away svg {opacity:.14}
+#board .traveller {position:absolute;z-index:8;pointer-events:none;filter:drop-shadow(0 5px 4px #0009)}
+#board .traveller svg {width:100%;height:100%}
+#board .delta {position:absolute;top:2px;right:5px;font:bold 15px monospace;color:#142c25;background:#fff3c9;border-radius:5px;padding:2px 6px}
 </style>
 <main>
 <header><h1>Hand <span>Game</span></h1><button id="reset">↻ Restart</button></header>
 <div class="modes" role="group" aria-label="Game mode"><button id="solo">Vs computer</button><button id="pair">2 players</button></div>
 <div aria-live="polite"><p id="status"></p><p id="log"></p></div>
+<button id="split" aria-keyshortcuts="S" hidden>Split</button>
 <button id="again" hidden>Play again</button>
 <div id="board"></div>
 <details><summary>How to play</summary>
 <p>Knock out both opposing hands to win. Each hand starts at 1. Choose one of your hands, then tap a different hand to add your count to it. Your first hand keeps its count.</p>
-<p>You can also build up your other hand. A count of 5 is safe. Anything higher knocks that hand out for the rest of the game.</p>
+<p>You can also build up your other hand. A count of 5 is safe. Anything higher knocks that hand out.</p>
+<p><strong>Split to bring a hand back.</strong> If your only remaining hand has 2 or 4 fingers, you can use your turn to split them evenly between both hands. Choose Split or press S. Two becomes 1 + 1, and four becomes 2 + 2.</p>
 <p>Tap your selected hand again to cancel. On a keyboard use A–D or 1–4, and Escape to cancel. In two-player mode, take turns on this device. Switching modes starts a new game.</p>
 </details>
 <footer><a href="./">Sagar Maske</a><a href="https://github.com/sagarmaske26/Hand-Game">Original C &amp; Python ↗</a></footer>
@@ -58,7 +69,8 @@ footer{margin-top:18px;font:13px monospace;color:#b4c7be}
 <script>
 'use strict';
 const $=id=>document.getElementById(id), letters='ABCD', buttons=[];
-let counts,turn,source,winner,solo,timer;
+let counts,turn,source,winner,solo,timer,busy=false,round=0;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const nameOf=p=>solo?['You','Computer'][p]:'Player '+(p+1);
 const thinking=()=>solo&&turn===1&&winner===null;
 for(let p=0;p<2;p++){
@@ -88,7 +100,21 @@ function hand(n){
  else{box(5,17,10,5,line);box(5,18,9,4);box(5,21,8,1,dark);box(10,19,3,1,light)}
  box(10,30,14,1,dark);return art+'</svg>';
 }
+function splitCount(){
+ if(winner!==null)return 0;
+ const a=counts[turn*2],b=counts[turn*2+1];
+ return (a===0||b===0)&&(a+b===2||a+b===4)?(a+b)/2:0;
+}
+function split(){
+ const n=splitCount();
+ if(!n||busy)return;
+ const a=counts[turn*2]?turn*2:turn*2+1;
+ move(a,a^1,n);
+}
 function render(){
+ const n=splitCount();
+ $('split').hidden=thinking()||!n;
+ if(n)$('split').textContent='Split '+(2*n)+' → '+n+' + '+n;
  $('solo').setAttribute('aria-pressed',solo);$('pair').setAttribute('aria-pressed',!solo);
  $('again').hidden=winner===null;
  $('status').textContent=winner!==null?(solo&&winner===0?'You win!':nameOf(winner)+' wins!'):thinking()?'Computer is choosing…':(solo?'Your turn':nameOf(turn))+' · '+(source===null?'Choose a hand':'Choose a target');
@@ -104,7 +130,11 @@ function render(){
  });
 }
 function start(mode){
- clearTimeout(timer);solo=mode;counts=[1,1,1,1];turn=0;source=winner=null;
+ round++;busy=false;clearTimeout(timer);
+ $('board').querySelector('.traveller')?.remove();
+ for(const b of buttons)b.classList.remove('sending','receiving','hit','away');
+ $('split').disabled=false;
+ solo=mode;counts=[1,1,1,1];turn=0;source=winner=null;
  $('log').textContent='Add your count to another hand. Over 5 is out.';
  render();
 }
@@ -113,14 +143,71 @@ function pick(i){
  if(source===null||source===i){source=source===i?null:i;render();return}
  move(source,i);
 }
-function move(a,b){
- const sum=counts[a]+counts[b];
- $('log').textContent=letters[a]+' → '+letters[b]+'  ·  '+counts[a]+' + '+counts[b]+' = '+sum+(sum>5?'  ·  '+letters[b]+' is out!':'');
- counts[b]=sum>5?0:sum;source=null;
+async function move(a,b,half=0){
+ if(busy)return;
+ busy=true;
+ const id=round, cpu=thinking(),from=buttons[a],to=buttons[b];
+ const x=counts[a],y=counts[b],sum=x+y;
+ const path=letters[a]+' → '+letters[b];
+ source=null;
+ buttons.forEach(btn=>{btn.disabled=true;btn.setAttribute('aria-pressed',false)});
+ $('split').disabled=true;
+ from.classList.add('sending');to.classList.add('receiving');
+ $('status').textContent=nameOf(turn)+' · '+(half?'Split':'Move')+' '+path;
+ $('log').textContent=half?'Split '+x+' into two equal hands':letters[a]+' sends '+x+' to '+letters[b];
+ await wait(cpu?750:180);
+ if(id!==round)return;
+ const board=$('board'),base=board.getBoundingClientRect();
+ const r=from.querySelector('svg').getBoundingClientRect(),t=to.querySelector('svg').getBoundingClientRect();
+ const dx=t.x-r.x,dy=t.y-r.y,dist=Math.hypot(dx,dy)||1;
+ const reach=1-Math.min(.44,Math.min(r.width,r.height)*.56/dist);
+ const angle=Math.atan2(dx,-dy)*180/Math.PI;
+ const duration=cpu?720:430;
+ let ghost;
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&board.animate){
+  ghost=document.createElement('div');ghost.className='traveller';
+  const css=getComputedStyle(from);
+  Object.assign(ghost.style,{left:r.x-base.x+'px',top:r.y-base.y+'px',width:r.width+'px',height:r.height+'px',color:css.color});
+  ghost.style.setProperty('--shade',css.getPropertyValue('--shade'));
+  ghost.innerHTML=hand(half||x);
+  if(a%2)ghost.firstChild.style.transform='scaleX(-1)';
+  board.append(ghost);from.classList.add('away');
+  const pose=(f,lift,tilt)=>'translate('+dx*f+'px,'+(dy*f-lift)+'px) rotate('+angle*tilt+'deg)';
+  const frames=[pose(0,0,0),pose(reach*.48,22,.65),pose(reach,0,1)].map(transform=>({transform}));
+  ghost.fly=reverse=>ghost.animate(frames,{duration:reverse?duration*.75:duration,direction:reverse?'reverse':'normal',easing:'ease-in-out',fill:'forwards'}).finished;
+  await ghost.fly(false);
+ }else await wait(duration);
+ if(id!==round)return;
+ if(half)counts[a]=counts[b]=half;
+ else counts[b]=sum>5?0:sum;
+ $('log').textContent=half?nameOf(turn)+' · Split '+x+' → '+half+' + '+half:
+  path+' · '+y+' + '+x+' = '+sum+(sum>5?' · '+letters[b]+' is out!':'');
+ for(const i of [a,b]){
+  const btn=buttons[i];
+  btn.querySelector('b').textContent=counts[i]||'OUT';
+  btn.querySelector('svg').outerHTML=hand(counts[i]);
+  btn.classList.toggle('out',!counts[i]);
+ }
+ to.classList.add('hit');
+ const badge=document.createElement('em');badge.className='delta';badge.textContent='+'+(half||x);
+ to.append(badge);
+ await wait(cpu?520:260);
+ if(id!==round)return;
+ if(ghost){await ghost.fly(true);ghost.remove()}
+ if(id!==round)return;
+ from.classList.remove('sending','away');
+ await wait(cpu?420:130);
+ if(id!==round)return;
+ to.classList.remove('receiving','hit');
+ busy=false;$('split').disabled=false;
+ endTurn();
+}
+function endTurn(){
+ source=null;
  if(!counts[0]&&!counts[1])winner=1;
  if(!counts[2]&&!counts[3])winner=0;
  turn=1-turn;render();
- if(thinking())timer=setTimeout(computer,750);
+ if(thinking())timer=setTimeout(computer,1350);
 }
 function computer(){
  const options=[];
@@ -128,14 +215,17 @@ function computer(){
   if(counts[a]&&counts[b])options.push([a,b]);
  }
  const knockouts=options.filter(([a,b])=>counts[a]+counts[b]>5);
+ if(splitCount()&&!(knockouts.length&&(!counts[0]||!counts[1])))return split();
  const pool=knockouts.length?knockouts:options;
  move(...pool[Math.floor(Math.random()*pool.length)]);
 }
+$('split').onclick=()=>{if(!thinking())split()};
 $('reset').onclick=$('again').onclick=()=>start(solo);
 $('solo').onclick=()=>{if(!solo)start(true)};
 $('pair').onclick=()=>{if(solo)start(false)};
 document.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ if(busy||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ if(e.key.toLowerCase()==='s'&&!thinking()){split();return}
  if(e.key==='Escape'){source=null;render();return}
  const i='abcd1234'.indexOf(e.key.toLowerCase());
  if(i>=0&&e.key.length===1)pick(i%4);
