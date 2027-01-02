@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand Game · Sagar Maske</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102221;color:#f8f4dc;font:16px/1.45 system-ui,sans-serif;background-image:linear-gradient(#96ffda09 1px,transparent 1px),linear-gradient(90deg,#96ffda09 1px,transparent 1px);background-size:28px 28px}
+main{max-width:740px;margin:auto;padding:clamp(14px,4vh,42px) 16px;text-align:center}
+header,footer,.line,.modes{display:flex;align-items:center;justify-content:space-between;gap:10px}
+a{color:inherit;text-underline-offset:4px}
+button{font:inherit;font-weight:700;color:inherit;border:1px solid #67817a;background:#193632;padding:10px 14px;cursor:pointer;border-radius:9px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid white;outline-offset:3px}
+button:enabled:hover{border-color:#fff}
+h1{font:1000 clamp(32px,6vw,48px)/1 system-ui;letter-spacing:-.06em;text-transform:uppercase;margin:0;text-shadow:0 4px #38765f}
+h1 span{color:#8cf7c9}
+.modes{margin:24px auto 18px;background:#0a1918;border-radius:12px;padding:4px;gap:4px}
+.modes button{flex:1;border:1px solid transparent;background:transparent;color:#b6cec6}
+.modes [aria-pressed=true]{background:#34524b;color:white}
+#status{font-size:clamp(18px,3vw,23px);font-weight:750;margin:0}
+#log{color:#c4d8ce;margin:4px 0 16px;font-size:15px;min-height:1.45em}
+.team{--ink:#83f6c4;--shade:#379a78;color:var(--ink)}
+.team+.team{--ink:#ffce71;--shade:#bb732e;margin-top:18px}
+.line{font:700 15px monospace;letter-spacing:1px;text-transform:uppercase;margin:0 2px 8px}
+.line small{font-size:12px;letter-spacing:1px}
+.hands{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hand{display:flex;justify-content:space-evenly;align-items:center;padding:8px 0;position:relative;border:2px solid #39504a;box-shadow:0 4px #081916;background:#172e2c;min-height:100px}
+.hand:disabled{cursor:default}
+.hand:enabled{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,#102221)}
+.hand[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink),0 0 26px #86eebe44;border-color:#102221}
+.hand svg{width:47%;height:clamp(86px,16vh,146px);filter:drop-shadow(0 4px #091c1a)}
+.hand:nth-child(2) svg{transform:scaleX(-1)}
+.hand b{font:900 clamp(26px,5vw,48px)/1.1 monospace}
+.hand span{display:grid;gap:6px;justify-items:center}
+.hand i{font:700 15px monospace;color:#f8f4dc;border:1px solid #83978e;padding:3px 8px;border-radius:4px}
+.hand.out{color:#91a39c;border-color:#435351}
+.out b{font-size:20px}
+#again{margin:12px auto;background:#fff1b6;color:#102221}
+details{margin-top:24px;text-align:left;background:#0d1f1e;border-radius:10px;padding:12px 16px;color:#d9e8dc}
+summary{cursor:pointer;font-weight:700}
+footer{margin-top:18px;font:13px monospace;color:#b4c7be}
+@media(max-width:480px){.hand svg{width:53%}.hands{gap:10px}main{padding:16px 12px}.modes{margin:18px 0 14px}button{padding:10px}#log{font-size:14px}footer{font-size:12px}}
+@media(max-height:700px){.hand svg{height:83px}.team+.team{margin-top:12px}.modes,details{margin-top:12px}#log{margin-bottom:10px}}
+</style>
+<main>
+<header><h1>Hand <span>Game</span></h1><button id="reset">↻ Restart</button></header>
+<div class="modes" role="group" aria-label="Game mode"><button id="solo">Vs computer</button><button id="pair">2 players</button></div>
+<div aria-live="polite"><p id="status"></p><p id="log"></p></div>
+<button id="again" hidden>Play again</button>
+<div id="board"></div>
+<details><summary>How to play</summary>
+<p>Knock out both opposing hands to win. Each hand starts at 1. Choose one of your hands, then tap a different hand to add your count to it. Your first hand keeps its count.</p>
+<p>You can also build up your other hand. A count of 5 is safe. Anything higher knocks that hand out for the rest of the game.</p>
+<p>Tap your selected hand again to cancel. On a keyboard use A–D or 1–4, and Escape to cancel. In two-player mode, take turns on this device. Switching modes starts a new game.</p>
+</details>
+<footer><a href="./">Sagar Maske</a><a href="https://github.com/sagarmaske26/Hand-Game">Original C &amp; Python ↗</a></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), letters='ABCD', buttons=[];
+let counts,turn,source,winner,solo,timer;
+const nameOf=p=>solo?['You','Computer'][p]:'Player '+(p+1);
+const thinking=()=>solo&&turn===1&&winner===null;
+for(let p=0;p<2;p++){
+ const team=document.createElement('div');
+ team.className='team';
+ team.innerHTML='<div class="line"><strong id="name'+p+'"></strong><small id="hint'+p+'"></small></div><div class="hands"></div>';
+ $('board').append(team);
+ for(let j=0;j<2;j++){
+  const i=p*2+j,b=document.createElement('button');
+  b.className='hand'; b.onclick=()=>pick(i);
+  team.lastChild.append(b);buttons.push(b);
+ }
+}
+// Draw the count as a pixel-art hand. Extend the thumb last.
+function hand(n){
+ let art='<svg aria-hidden="true" viewBox="0 0 32 34" shape-rendering="crispEdges">';
+ const box=(x,y,w,h,c='currentColor')=>art+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+ const dark='var(--shade)',line='#132d29',light='#fff8dd';
+ if(!n){box(6,15,20,4);return art+'</svg>'}
+ box(10,25,14,7);box(10,26,14,2,dark);box(8,16,18,10);box(6,17,22,7);box(25,18,3,6,dark);box(23,24,3,2,dark);
+ for(let i=0;i<4;i++){
+  let x=7+5*i,y=i<n?[4,1,3,7][i]:12;
+  box(x+1,y,2,1);box(x,y+1,4,16-y);box(x+3,y+2,1,15-y,dark);box(x+1,y+2,1,3,light);
+  if(i>=n){box(x,17,4,1,line);box(x+4,14,1,4,line)}
+ }
+ if(n===5){box(1,12,3,7);box(2,14,4,7);box(4,17,4,6);box(1,18,2,2,dark)}
+ else{box(5,17,10,5,line);box(5,18,9,4);box(5,21,8,1,dark);box(10,19,3,1,light)}
+ box(10,30,14,1,dark);return art+'</svg>';
+}
+function render(){
+ $('solo').setAttribute('aria-pressed',solo);$('pair').setAttribute('aria-pressed',!solo);
+ $('again').hidden=winner===null;
+ $('status').textContent=winner!==null?(solo&&winner===0?'You win!':nameOf(winner)+' wins!'):thinking()?'Computer is choosing…':(solo?'Your turn':nameOf(turn))+' · '+(source===null?'Choose a hand':'Choose a target');
+ for(let p=0;p<2;p++){
+  $('name'+p).textContent=nameOf(p);
+  $('hint'+p).textContent=winner!==null?(winner===p?'★ Winner':'Out'):p===turn?'● Playing':'';
+ }
+ buttons.forEach((b,i)=>{
+  b.disabled=!counts[i]||winner!==null||thinking()||(source===null&&Math.floor(i/2)!==turn);
+  b.classList.toggle('out',!counts[i]);b.setAttribute('aria-pressed',source===i);
+  b.setAttribute('aria-label',nameOf(i>>1)+', hand '+letters[i]+', '+(counts[i]||'out'));
+  b.innerHTML=hand(counts[i])+'<span><i>'+letters[i]+'</i><b>'+(counts[i]||'OUT')+'</b></span>';
+ });
+}
+function start(mode){
+ clearTimeout(timer);solo=mode;counts=[1,1,1,1];turn=0;source=winner=null;
+ $('log').textContent='Add your count to another hand. Over 5 is out.';
+ render();
+}
+function pick(i){
+ if(buttons[i].disabled)return;
+ if(source===null||source===i){source=source===i?null:i;render();return}
+ move(source,i);
+}
+function move(a,b){
+ const sum=counts[a]+counts[b];
+ $('log').textContent=letters[a]+' → '+letters[b]+'  ·  '+counts[a]+' + '+counts[b]+' = '+sum+(sum>5?'  ·  '+letters[b]+' is out!':'');
+ counts[b]=sum>5?0:sum;source=null;
+ if(!counts[0]&&!counts[1])winner=1;
+ if(!counts[2]&&!counts[3])winner=0;
+ turn=1-turn;render();
+ if(thinking())timer=setTimeout(computer,750);
+}
+function computer(){
+ const options=[];
+ for(const a of [2,3])for(const b of [0,1]){
+  if(counts[a]&&counts[b])options.push([a,b]);
+ }
+ const knockouts=options.filter(([a,b])=>counts[a]+counts[b]>5);
+ const pool=knockouts.length?knockouts:options;
+ move(...pool[Math.floor(Math.random()*pool.length)]);
+}
+$('reset').onclick=$('again').onclick=()=>start(solo);
+$('solo').onclick=()=>{if(!solo)start(true)};
+$('pair').onclick=()=>{if(solo)start(false)};
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ if(e.key==='Escape'){source=null;render();return}
+ const i='abcd1234'.indexOf(e.key.toLowerCase());
+ if(i>=0&&e.key.length===1)pick(i%4);
+});
+start(true);
+</script>
+</html>
