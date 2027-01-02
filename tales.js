@@ -49,7 +49,7 @@ function play(canvas, kind, calm, report = () => {}) {
     c.strokeStyle = col; c.globalAlpha = .22; c.lineWidth = 9; line(1); c.globalAlpha = 1; c.strokeStyle = INK; c.lineWidth = 4.2; line(1); c.strokeStyle = col; c.lineWidth = 2.8; line(1); c.strokeStyle = '#fff6d8'; c.lineWidth = .9; line(1);
   }
 
-  const ball = (x, y, flip) => { const f = Math.sin(time * 38) * 5; at(x, y, 0, flip, () => { shape(`M-2 -2C-8 ${-12 - f} -17 ${-12 - f} -20 ${-7 - f}C-14 ${-7 - f * .5} -9 -3 -3 1ZM2 -2C6 ${-12 - f} 13 ${-13 - f} 16 ${-9 - f}C11 ${-8 - f * .5} 7 -3 3 1Z`, PALE, INK, 1); disc(0, 0, 4.6, GOLD, INK, 1.3); disc(-1.3, -1.5, 1.1, '#fff3c4', null); }); };
+  const ball = (x, y, flip) => { const f = Math.sin((time + (action?.t || 0)) * 38) * 5; at(x, y, 0, flip, () => { shape(`M-2 -2C-8 ${-12 - f} -17 ${-12 - f} -20 ${-7 - f}C-14 ${-7 - f * .5} -9 -3 -3 1ZM2 -2C6 ${-12 - f} 13 ${-13 - f} 16 ${-9 - f}C11 ${-8 - f * .5} 7 -3 3 1Z`, PALE, INK, 1); disc(0, 0, 4.6, GOLD, INK, 1.3); disc(-1.3, -1.5, 1.1, '#fff3c4', null); }); };
   // The broom, with the wizard on it when seat is above 0, and speed lines when fast is.
   function flyer(x, y, tilt, flip, seat, fast, pose) {
     at(x, y, tilt * flip, flip, () => {
@@ -63,7 +63,11 @@ function play(canvas, kind, calm, report = () => {}) {
       shape(`M7 -29C-12 -32 -28 ${-26 + s} ${-52} ${-25 + u}L${-45} ${-17 + u}L${-50} ${-10 + u}C-32 ${-8 + s} -18 -4 -9 -1Z`, '#4a3326');
       shape('M-11 3C-12 -9 -3 -24 6 -30C13 -29 15 -23 12 -17C7 -9 5 -3 6 2C3 7 -7 8 -11 3Z', INK); shape('M-6 1C4 -1 15 2 17 8C10 13 0 14 -12 17L-14 11C-5 9 0 7 3 6Z', INK); shape('M-12 10.500L-22 13L-20 19L-11 17.500Z', '#5a3a26');
       if (!pose) shape('M8 -27C15 -23 21 -14 27 -6L23 -2C15 -9 9 -15 5 -19Z', INK); if (!pose) { disc(27, -3.400, 3, PALE, INK, 1.1); shape('M10 -23C15 -18 19 -12 23 -6', null, '#8b6a50', 1); }
-      scarf(9, -30, time * 1.4, 32); head(15, -38, 3 + Math.sin(time * 9));
+      scarf(9, -30, (time + (pose?.t || 0)) * 1.4, 32);
+      if (pose?.look) {
+        const {turn, pitch} = pose.look;
+        at(15 - 6*turn, -38 - 2*turn, pitch, turn > .5 ? -1 : 1, () => head(0,0,2));
+      } else head(15, -38, 3 + Math.sin(time * 9));
       if (pose) {
         const rub = pose.rub || 0, reach = pose.reach || 0;
         const palm = [27 + reach*12 - rub*(18 + 3*Math.sin(pose.t*18)), -3.4 - reach*26.6 - rub*47];
@@ -120,7 +124,30 @@ function play(canvas, kind, calm, report = () => {}) {
   }
 
   // A flight on a broom after a small winged ball, first one way and then back.
-  // Freeze the route during a gesture, then rejoin the same point on the route.
+  // Both scenes return to the same point on the route, even with autoplay off.
+  const fallEnd=5.8, burstAt=1.72, catchEnd=burstAt+1.1;
+  function shine(x,y,power){
+    if(power<=0)return;
+    const radius=12+34*power;
+    const glow=c.createRadialGradient(x,y,0,x,y,radius);
+    glow.addColorStop(0,'#fffde0'); glow.addColorStop(.25,'#ffde52db');
+    glow.addColorStop(.6,'#ffaf2790'); glow.addColorStop(1,'#ffb12400');
+    disc(x,y,radius,glow,null);
+  }
+  function burst(x,y,t){
+    if(t<0||t>.72)return;
+    const u=t/.72;
+    c.save(); c.globalAlpha=(1-u)**2;
+    disc(x,y,8+48*Math.sqrt(u),null,'#fff5b5',3);
+    for(let i=0;i<16;i++){
+      const a=i*TAU/16, r=(38+hash(i)*55)*(1-(1-u)**3);
+      const dx=Math.cos(a),dy=Math.sin(a);
+      const px=x+r*dx, py=y+r*dy+18*u*u;
+      shape(`M${px} ${py}l${dx*10} ${dy*10}`,null,i%2?GOLD:'#fff8cf',2);
+      disc(px,py,2,'#fff5b5','#b46a0b',.8);
+    }
+    c.restore();
+  }
   let action = null;
   function broom() {
     const trip = W / 210 + 1.9, n = Math.floor(time / trip), k = (time % trip) / trip, flip = n % 2 ? -1 : 1, x0 = mix(-120, W + 260, k), x = flip > 0 ? x0 : W - x0, path = q => 88 + 26 * Math.sin(q * .011 + n * 2) + 7 * Math.sin(q * .031), y = path(x0), tilt = (path(x0 + 12) - path(x0 - 12)) / 24;
@@ -137,10 +164,33 @@ function play(canvas, kind, calm, report = () => {}) {
       const off=ss(0,.55,t)*away, shake=ss(.72,1,t)*(1-ss(1.83,2.06,t));
       const land=clamp(x-35*flip,40,W-40);
       const ry=mix(y,145,drop*drop*away)-10*Math.abs(Math.sin((t-.55)*13))*ss(.55,.59,t)*(1-ss(.59,.9,t))-42*Math.sin(up*Math.PI);
-      ball(bx,by-8*off*Math.sin(t*4),flip);
-      flyer(mix(x,clamp(x+80*flip,64,W-64),off),mix(y,75+6*Math.sin(t*4),off),mix(tilt,-.12,off),flip,0,0);
-      const rx=mix(x,land,off);
-      flyer(rx,ry,tilt*(1-off)-.82*Math.sin(drop*Math.PI)+.18*off,flip,1,0,{riderOnly:true,rub:shake,t});
+      // A long looping detour, then a low pass close to the rider's shoulder.
+      const wait=ss(2.1,2.86,t)*(1-ss(5.1,fallEnd,t));
+      const anchor=clamp(x,92,W-92);
+      const hoverX=mix(x,anchor,wait), hoverY=mix(y,94+4*Math.sin(t*5),wait);
+      const loop=Math.min(340,W*.37), local=d=>clamp(anchor+d*flip,24,W-24);
+      const knots=[[0,bx,by],[.85,local(loop),39],[1.65,local(loop*.72),129],
+        [2.65,local(-55),30],[3.65,local(-loop),105],[4.35,local(-160),36],
+        [4.95,local(-43),38],[5.32,local(52),65],[fallEnd,bx,by]];
+      let j=0;
+      while(j<knots.length-2&&knots[j+1][0]<t)j++;
+      const a=knots[j],b=knots[j+1],u=(t-a[0])/(b[0]-a[0]);
+      const curve=i=>{
+        const m=(b[i]-(knots[j-1]||a)[i])/2,n=((knots[j+2]||b)[i]-a[i])/2;
+        return mix(a[i],b[i],u*u*(3-2*u))+u*(1-u)*((1-u)*m-u*n);
+      };
+      const px=curve(1), py=clamp(curve(2),16,154);
+      const turn=ss(3.22,3.47,t)*(1-ss(4.85,5.14,t));
+      const pitch=wait*(-.56*Math.sin((t-2.86)*5.5));
+      if(t>=2.85){
+        flyer(hoverX,hoverY,mix(tilt,-.08,wait),flip,1,ss(5.25,fallEnd,t),{look:{turn,pitch},t});
+        ball(px,py,b[1]>=a[1]?1:-1);
+        return;
+      }
+      ball(px,py,b[1]>=a[1]?1:-1);
+      flyer(mix(hoverX,clamp(x+80*flip,64,W-64),off),mix(hoverY,75+6*Math.sin(t*4),off),mix(mix(tilt,-.08,wait),-.12,off),flip,0,0);
+      const rx=mix(hoverX,land,off);
+      flyer(rx,ry+(hoverY-y)*up,mix(tilt,-.08,wait)*(1-off)-.82*Math.sin(drop*Math.PI)+.18*off,flip,1,0,{riderOnly:true,rub:shake,t});
       if(t>.54&&t<.93) for(let j=-2;j<=2;j++){
         const u=(t-.54)/.39; disc(rx+j*(9+10*u),155-14*Math.sin(Math.PI*u),3*(1-u),PALE,INK,.7);
       }
@@ -148,16 +198,24 @@ function play(canvas, kind, calm, report = () => {}) {
         shape('M-4 -4C-5 -12 8 -11 5 -4Q4 -2 0 1L0 3',null,INK,2.3); disc(0,8,1.5,INK,null);
       });
     } else {
-      const arrive=ss(0,.68,t), release=action.release===null?0:ss(action.release,action.release+.82,t);
-      const close=arrive*(1-release);
-      const holdX=clamp(bx,flip>0?65:22,W-(flip<0?65:22)), holdY=clamp(by,33,105);
-      const rx=mix(x,holdX-39*flip,close), ry=mix(y,holdY+30,close);
-      flyer(rx,ry,tilt*(1-close),flip,1,0,{reach:close,t});
-      const arc=Math.sin(Math.PI*release);
-      const px=mix(bx,holdX,close)+flip*arc*(flip>0?Math.min(68,W-holdX-14):Math.min(68,holdX-14));
-      const py=mix(by,holdY,close)-Math.min(28,holdY-17)*arc;
+      const arrive=ss(0,.7,t), release=ss(burstAt,catchEnd,t), close=arrive*(1-release);
+      const charge=ss(.05,burstAt,t), escape=t-burstAt;
+      const tremor=charge*charge*(1-ss(0,.12,escape));
+      const jitterX=3.6*tremor*Math.sin(t*35), jitterY=3*tremor*Math.sin(t*27);
+      const kick=ss(0,.15,escape)*(1-ss(.15,.75,escape));
+      const rx=mix(x,bx-39*flip,close)+jitterX-22*flip*kick;
+      const ry=mix(y,by+30,close)+jitterY+9*kick;
+      flyer(rx,ry,tilt*(1-close)-.34*kick,flip,1,0,{reach:close,t});
+      // The ball stays at the click point while the outstretched hand approaches.
+      const jump=ss(0,.29,escape)*(1-ss(.29,1.1,escape));
+      const lateral=(flip>0?W-bx:bx)>96?flip:-flip;
+      const px=bx+jitterX+lateral*85*jump;
+      const py=by+jitterY+(by>63?-1:1)*38*Math.sin(Math.PI*ss(0,1.1,escape));
+      const power=charge*(1-ss(0,.48,escape));
+      shine(px,py,power);
+      burst(bx,by,escape);
       ball(px,py,flip);
-      if(release>0&&release<.7) for(let j=1;j<=3;j++)disc(px-j*flip*9,py+j*3,2.5-j*.45,GOLD,null);
+      disc(px,py,4*power,'#fffade',null);
     }
   }
 
@@ -302,8 +360,7 @@ function play(canvas, kind, calm, report = () => {}) {
     const dt=Math.min(.12,Math.max(0,t-last)/1000); last=t;
     if(action){
       action.t+=dt;
-      if(action.type==='fall' ? action.t>=2.85 : action.release!==null && action.t>=action.release+.82) action=null;
-      else if(action.type==='catch' && action.release===null && action.t>=.68) running=false;
+      if(action.t >= (action.type==='fall'?fallEnd:catchEnd)) action=null;
     } else time+=dt;
     draw();
     if(running)again(tick);
@@ -314,14 +371,9 @@ function play(canvas, kind, calm, report = () => {}) {
   return {
     gesture(type){
       if(kind!=='broom')return;
-      if(type==='release'){
-        if(action?.type!=='catch'||action.release!==null)return;
-        action.release=Math.max(.78,action.t);
-      }else{
-        if(action)return;
-        action={type,t:0,release:null};
-        report(null);
-      }
+      if(action)return;
+      action={type,t:0};
+      report(null);
       wake();
     },
     size(w, h, d) { if (!w || !h || (S === h * d / HIGH && W === w * d / S)) return; canvas.width = w * d; canvas.height = h * d; S = h * d / HIGH; W = w * d / S; draw(); },
@@ -359,15 +411,11 @@ if (inWorker) {
     siteMotion.on(sync);
     if (kind === 'platform') document.addEventListener('toggle', sync, true);
     if(kind==='broom'){
-      let held=null, hit=null;
-      function release(e){
-        if(held===null || (e?.pointerId!=null && e.pointerId!==held))return;
-        held=null; tell({gesture:'release'});
-      }
+      let hit=null;
       // Leave the canvas transparent to links and scrolling. Test only the two drawings.
       addEventListener('pointerdown',e=>{
         hit=null;
-        if(!targets||held!==null||!e.isPrimary||e.button!==0||e.target.closest('a,button,input,textarea,select'))return;
+        if(!targets||!e.isPrimary||e.button!==0||e.target.closest('a,button,input,textarea,select'))return;
         const r=canvas.getBoundingClientRect(), scale=HIGH/r.height;
         const [,x,y,bx,by]=targets, px=(e.clientX-r.left)*scale,py=(e.clientY-r.top)*scale;
         const pad=e.pointerType==='touch'?21*scale:0;
@@ -375,7 +423,6 @@ if (inWorker) {
         const type=near(bx,by,26,20)?'catch':near(x,y,32,38)?'fall':null;
         if(!type)return;
         hit=[e.clientX,e.clientY];
-        if(type==='catch')held=e.pointerId;
         tell({gesture:type});
       },{passive:true,capture:true});
       addEventListener('click',e=>{
@@ -384,10 +431,6 @@ if (inWorker) {
         }
         hit=null;
       },true);
-      for(const name of ['pointerup','pointercancel'])addEventListener(name,release,true);
-      addEventListener('blur',()=>release());
-      document.addEventListener('pointerleave',release);
-      document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
     }
     if (kind !== 'duel') continue;
     const spot = e => { const r = canvas.getBoundingClientRect(), k = HIGH / r.height; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
