@@ -17,6 +17,8 @@ const open = (k, w, h, x, y, s) => { const d = Math.min(2, devicePixelRatio || 1
 
 const letter = () => { shape('M-19 -12L19 -12L19 12L-19 12Z', '#f7ecd2'); shape('M-19 -12L0 2L19 -12M-19 12L-5 -1M19 12L5 -1', null, INK, 1.1); disc(0, 1, 4.2, RUST, INK, 1); };
 
+// Fruit centres and branch anchors, in unmirrored tree coordinates.
+const fruitSpots=[[-39,-149,-44,-32,-183],[24,-150,36,17,-191],[72,-119,55,69,-159]];
 // An old bent tree on a rock at the right of the page. It is drawn mirrored, so the owl's branch reaches in to the left.
 function drawTree(s) {
   open(tree, TW, TH, TW / 2, TH - 24, s); c.scale(-1, 1);
@@ -25,6 +27,10 @@ function drawTree(s) {
   for (const [x, y, r] of [[-62, -170, 21], [-34, -196, 25], [2, -208, 26], [34, -194, 22], [-78, -148, 17]]) puff(x, y, r, '#a98f45');
   shape('M-22 -4C-12 -16 -10 -34 -14 -56C-18 -80 -12 -98 -20 -116C-28 -132 -48 -136 -62 -150L-57 -155C-42 -145 -28 -143 -17 -132C-16 -148 -12 -164 -2 -184L4 -181C-1 -162 -2 -146 1 -130C14 -142 24 -156 30 -174L36 -171C32 -150 22 -130 8 -116C26 -118 46 -116 62 -123C74 -128 84 -126 98 -131L99 -126C86 -121 78 -119 68 -115C50 -107 26 -106 10 -98C8 -78 12 -62 10 -44C9 -26 14 -14 26 -4C16 -8 10 -6 4 -3C-2 -9 -10 -8 -22 -4Z', '#70503a', INK, 2);
   shape('M-8 -14C-3 -36 -8 -58 -5 -84M2 -20C1 -40 4 -56 1 -76M-6 -100C-8 -112 -14 -122 -22 -130M14 -106C30 -111 46 -110 58 -115M-1 -140C0 -152 1 -162 3 -170', null, INK, 1); disc(-1, -66, 4.400, '#3c281c', INK, 1.2);
+  // The foreground foliage masks the tops of the curved stems.
+  for(const [x,y,,ax,ay] of fruitSpots){
+    shape(`M${-ax} ${ay}Q${-x+4} ${y-16} ${-x} ${y+1}`,null,'#493217',1.65);
+  }
   for (const [x, y, r] of [[-70, -152, 15], [-48, -164, 17], [-16, -184, 18], [14, -186, 17], [33, -176, 15], [96, -137, 11], [106, -128, 9]]) puff(x, y, r, '#c2a654');
 }
 
@@ -114,11 +120,11 @@ addEventListener('click', e => {                                     // a click 
   if (!on(off) && !on(0)) return; e.stopPropagation(); bite = [x, y]; side = spot[0] <= x ? 1 : -1; if (Math.abs(spot[0] - x) < 12 * size) side = off > 0 ? -1 : 1; off = 0; hop = null; goal = null; spot = [spot[0], spot[1] - 24 * size]; turn('lunge');
 }, true);
 // Each cherry is a real button. Its painted centre follows the same coordinates as the tree.
-const cherries=[[-29,-175,-44],[14,-190,35],[64,-147,55]].map(([x,y,landing],index)=>{
+const cherries=fruitSpots.map(([x,y,landing],index)=>{
   const button=document.createElement('button');
   button.type='button';button.className='cherry';
   button.setAttribute('aria-label','Drop the '+['left','middle','right'][index]+' cherry for the owl');
-  button.innerHTML='<svg viewBox="-17 -23 34 40" aria-hidden="true"><g stroke="#411e13" stroke-linejoin="round" stroke-width="1.45"><path d="M-1 -4Q-3 -13 6 -20" fill="none" stroke-width="2"/><path d="M5 -18Q-6 -22 -11 -14Q-2 -10 5 -18Z" fill="#577332"/><path d="M0 -6C-13 -11 -15 7 -4 11Q0 13 5 10C16 3 10 -11 0 -6Z" fill="#ce2734"/><path d="M-6 7Q3 11 8 1Q6 12 -3 10Z" fill="#91152b" stroke="none"/><path d="M-7 1Q-7 -3 -4 -3" fill="none" stroke="#ffe1bb" stroke-width="3" stroke-linecap="round"/></g></svg>';
+  button.innerHTML='<svg viewBox="-20 -22 40 40" aria-hidden="true"><g stroke="#421c11" stroke-linejoin="round" stroke-width="1.9"><path d="M0 -5L0 -9" fill="none"/><path d="M0 -6C-13 -11 -15 7 -4 11Q0 13 5 10C16 3 10 -11 0 -6Z" fill="#ce2734"/><path d="M-6 7Q3 11 8 1Q6 12 -3 10Z" fill="#91152b" stroke="none"/><path d="M-7 1Q-7 -3 -4 -3" fill="none" stroke="#ffe1bb" stroke-width="3" stroke-linecap="round"/></g></svg>';
   const item={button,x,y,landing};
   button.onclick=e=>{
     e.stopPropagation();
@@ -133,7 +139,7 @@ const cherries=[[-29,-175,-44],[14,-190,35],[64,-147,55]].map(([x,y,landing],ind
 function putCherry(item,x,y,scale=1,angle=0){
   const b=item.button;
   b.style.transform=`translate(${x-20}px,${y-22}px) rotate(${angle}rad)`;
-  b.style.setProperty('--fruit-size',Math.max(.72,branch)*scale);
+  b.style.setProperty('--fruit-size',Math.max(.7,branch)*.62*scale);
 }
 function restCherry(item){
   putCherry(item,root[0]+item.x*branch,root[1]+item.y*branch);
