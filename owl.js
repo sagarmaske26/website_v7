@@ -1,14 +1,14 @@
 // The Contact page's owl. It sits in a tree by the sea. Point at an email address and it flies over, drops down,
 // takes the letter in its claws and carries it off, then comes home.
 // Point at the owl itself and it sidles along the branch, away from you; follow it and it hops over the cursor. Click it and it bites.
-// Click the land under the tree: each click digs, the third brings up worms, and the owl comes down to eat them.
+// Click a cherry to send it bouncing down to the owl.
 // On the CV page (an <a class="post">) it hovers under the menu instead, with the letter that opens the plain CV in its claws.
 {
 const INK = '#2a1c14', PALE = '#f1e4c6', GOLD = '#e0a02c', RUST = '#b5532a', TAU = Math.PI * 2;
 const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 const links = [...document.querySelectorAll('.mail a')], main = document.querySelector('main'), plain = document.querySelector('a.post');
 const sheet = (w, h, z) => { const k = document.createElement('canvas'); k.setAttribute('aria-hidden', 'true'); k.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;pointer-events:none;z-index:${z}`; document.body.append(k); return k; };
-const TW = 280, TH = 300, BOX = 200, tree = plain || sheet(TW, TH, 0), bird = sheet(BOX, BOX, 3), post = plain || sheet(60, 50, 2), land = plain || sheet(280, 150, 2);
+const TW = 280, TH = 300, BOX = 200, tree = plain || sheet(TW, TH, 0), bird = sheet(BOX, BOX, 3), post = plain || sheet(60, 50, 2);
 let c;                                                               // the sheet being drawn on
 const shape = (d, fill, line = INK, w = 1.5) => { const p = new Path2D(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (line) { c.strokeStyle = line; c.lineWidth = w; c.stroke(p); } };
 const disc = (x, y, r, fill, line = INK, w = 1.4) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = w; c.stroke(); } };
@@ -57,18 +57,18 @@ function flying(beat, held, sway) {                                  // the body
   c.save(); c.translate(-2, 1); wing(false); c.restore();
 }
 
-function animateOwl(step) {
+function animateOwl(step, requested = () => false) {
   let visible = !plain, frame = 0, last = 0;
   function tick(t) {
     if (t - last >= 32) {
       step(Math.min(.08, (t - last) / 1000));
       last = t;
     }
-    frame = requestAnimationFrame(tick);
+    if(siteMotion.active() || requested())frame = requestAnimationFrame(tick);
   }
   function sync() {
     cancelAnimationFrame(frame);
-    if (!visible || !siteMotion.active()) return;
+    if (!visible || document.hidden || (!siteMotion.active() && !requested())) return;
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }
@@ -77,6 +77,7 @@ function animateOwl(step) {
     sync();
   }).observe(plain);
   siteMotion.on(sync);
+  return sync;
 }
 if (plain) {
   bird.style.position = 'absolute'; bird.style.zIndex = 5; let size = 1, x = 0, y = 0, now = 0, soft = 1, held = false;
@@ -91,9 +92,7 @@ if (plain) {
   place(); step(.14); addEventListener('resize', () => { place(); step(0); }); document.fonts?.ready.then(() => { place(); step(0); });
   animateOwl(step);
 } else {
-const hello = document.querySelector('.hello'), hush = () => hello?.classList.add('off');     // the owl's first words: gone for good once you reach it, or it flies
-hello?.addEventListener('pointerenter', hush);
-let W, H, size, nest = [0, 0], now = 0, state = 'sit', since = 0, long = 1, from = [0, 0], spot = [0, 0], flip = 1, goal = null, near = null, eye = [.3, .2], mouse = null, branch = 1, off = 0, hop = null, rest = 0, away = 0, bite = [0, 0], side = 1, root = [0, 0], hole = 0, digs = 0, since3 = 0, eaten = 0, fill = 0, crumbs = [], dirty = false;
+let W, H, size, nest = [0, 0], now = 0, state = 'sit', since = 0, long = 1, from = [0, 0], spot = [0, 0], flip = 1, goal = null, near = null, eye = [.3, .2], mouse = null, branch = 1, off = 0, hop = null, rest = 0, away = 0, bite = [0, 0], side = 1, root = [0, 0], fruit = null;
 function place() {
   W = innerWidth; H = innerHeight; const box = links.map(a => a.getBoundingClientRect()), low = box.at(-1).bottom + scrollY;
   let foot = H * .8 + Math.min(26, H * .03), s, x;
@@ -101,51 +100,62 @@ function place() {
   else { s = (foot - low - 12) / 236; if (s < .75) { foot = Math.min(H - 24, low + 12 + 236 * .75); s = (foot - low - 12) / 236; } s = Math.max(.5, Math.min(1.05, s, W / 480)); x = W - 10 - 98 * s; }
   x = Math.round(x); size = Math.max(.72, Math.min(1, s * 1.05));
   tree.style.transform = `translate(${x - TW / 2}px,${foot - TH + 24 - 16 * s}px)`; drawTree(s);
-  root = [x, foot - 16 * s]; land.style.transform = `translate(${root[0] - 140}px,${root[1] - 110}px)`;
+  root = [x, foot - 16 * s];
   branch = s; nest = [x - 66 * s, foot - 16 * s - 121 * s];
-  if (hello) hello.style.transform = `translate(${nest[0] - 30 * size}px,${nest[1] - 44 * size}px) translate(-100%,-62%)`;
+  cherries.forEach(restCherry);
 }
 const target = () => { const r = goal.getBoundingClientRect(); return [Math.min(W - 30 * size, r.right + 36 * size), r.top + r.height / 2]; };
-const turn = name => { hush(); state = name; since = now; from = [...spot]; };
-function call(link) { near = link; if (siteMotion.paused() || state !== 'sit' && state !== 'go') return; if (state === 'go' && goal === link) return; goal = link; if (state === 'sit') spot = [spot[0], spot[1] - 24 * size]; off = 0; hop = null; turn('go'); const t = target(); long = Math.min(2, Math.max(.75, Math.hypot(t[0] - spot[0], t[1] - spot[1]) / 430)); }
+const turn = name => { state = name; since = now; from = [...spot]; };
+function call(link) { near = link; if (fruit || siteMotion.paused() || state !== 'sit' && state !== 'go') return; if (state === 'go' && goal === link) return; goal = link; if (state === 'sit') spot = [spot[0], spot[1] - 24 * size]; off = 0; hop = null; turn('go'); const t = target(); long = Math.min(2, Math.max(.75, Math.hypot(t[0] - spot[0], t[1] - spot[1]) / 430)); }
 for (const a of links) { a.addEventListener('pointerenter', () => call(a)); a.addEventListener('focus', () => call(a)); a.addEventListener('pointerleave', () => { near = null; }); a.addEventListener('blur', () => { near = null; }); }
 addEventListener('pointermove', e => { mouse = [e.clientX, e.clientY]; }, { passive: true });
 addEventListener('click', e => {                                     // a click on the owl, or just where it was a moment ago
-  if (siteMotion.paused() || state !== 'sit' || e.target.closest('a,button')) return; const x = e.clientX, y = e.clientY, on = o => Math.hypot(x - nest[0] - o * branch, (y - nest[1] + 28 * size) * .85) < 46 * size;
-  if (!on(off) && !on(0)) return; e.stopPropagation(); hush(); bite = [x, y]; side = spot[0] <= x ? 1 : -1; if (Math.abs(spot[0] - x) < 12 * size) side = off > 0 ? -1 : 1; off = 0; hop = null; goal = null; spot = [spot[0], spot[1] - 24 * size]; turn('lunge');
+  if (fruit || siteMotion.paused() || state !== 'sit' || e.target.closest('a,button')) return; const x = e.clientX, y = e.clientY, on = o => Math.hypot(x - nest[0] - o * branch, (y - nest[1] + 28 * size) * .85) < 46 * size;
+  if (!on(off) && !on(0)) return; e.stopPropagation(); bite = [x, y]; side = spot[0] <= x ? 1 : -1; if (Math.abs(spot[0] - x) < 12 * size) side = off > 0 ? -1 : 1; off = 0; hop = null; goal = null; spot = [spot[0], spot[1] - 24 * size]; turn('lunge');
 }, true);
-// digging: the hole sits in the land at hole, 3 (in the tree's own units, from the foot of the trunk)
-addEventListener('click', e => {
-  if (siteMotion.paused() || e.target.closest('button')) return;
-  if (e.target.closest('a,button')) return; const u = (e.clientX - root[0]) / branch, v = (e.clientY - root[1]) / branch;
-  if (Math.abs(u) > 92 || v < -16 || v > 28 || digs > 2) return;
-  if (!digs) { hole = Math.max(-58, Math.min(52, u)); if (Math.abs(hole) < 36) hole = hole < 0 ? -36 : 36; fill = eaten = 0; }
-  digs++; if (digs === 3) since3 = now;
-  for (let i = 0; i < 16; i++) crumbs.push([hole + (Math.random() - .5) * 12, 2, (Math.random() - .5) * 90, -70 - Math.random() * 110, 1.2 + Math.random() * 2.2, 0]);
+// Each cherry is a real button. Its painted centre follows the same coordinates as the tree.
+const cherries=[[-29,-175,-44],[14,-190,35],[64,-147,55]].map(([x,y,landing],index)=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='cherry';
+  button.setAttribute('aria-label','Drop the '+['left','middle','right'][index]+' cherry for the owl');
+  button.innerHTML='<svg viewBox="-17 -23 34 40" aria-hidden="true"><g stroke="#411e13" stroke-linejoin="round" stroke-width="1.45"><path d="M-1 -4Q-3 -13 6 -20" fill="none" stroke-width="2"/><path d="M5 -18Q-6 -22 -11 -14Q-2 -10 5 -18Z" fill="#577332"/><path d="M0 -6C-13 -11 -15 7 -4 11Q0 13 5 10C16 3 10 -11 0 -6Z" fill="#ce2734"/><path d="M-6 7Q3 11 8 1Q6 12 -3 10Z" fill="#91152b" stroke="none"/><path d="M-7 1Q-7 -3 -4 -3" fill="none" stroke="#ffe1bb" stroke-width="3" stroke-linecap="round"/></g></svg>';
+  const item={button,x,y,landing};
+  button.onclick=e=>{
+    e.stopPropagation();
+    if(fruit)return;
+    fruit={item,start:now};
+    for(const f of cherries)f.button.setAttribute('aria-disabled','true');
+    wakeOwl();
+  };
+  document.body.append(button);
+  return item;
 });
-const worm = (d, w) => { const p = new Path2D(d); c.strokeStyle = INK; c.lineWidth = w + 2.4; c.stroke(p); c.strokeStyle = '#d9857c'; c.lineWidth = w; c.stroke(p); c.strokeStyle = '#a9544e'; c.lineWidth = w; c.lineCap = 'butt'; c.setLineDash([.9, 3.4]); c.stroke(p); c.setLineDash([]); c.lineCap = 'round'; };
-function ground(dt) {
-  if (!digs && !crumbs.length) { if (dirty) { dirty = false; open(land, 280, 150, 140, 110, branch); } return; }
-  dirty = true; open(land, 280, 150, 140, 110, branch); const up = digs === 3 ? now - since3 : 0;
-  if (eaten === 2 && (state === 'sit' || state === 'back')) { fill += dt / 1.2; if (fill >= 1) { digs = 0; fill = eaten = 0; } }
-  const r = [0, 6, 9, 12][digs] * (1 - fill);
-  if (r > 0) { for (const k of [-1, -.55, .5, 1]) disc(hole + k * (r + 3), 4 - Math.abs(k) * 1.5, 2.6 + r * .14, '#a5845a', INK, 1); c.beginPath(); c.ellipse(hole, 3, r, r * .36, 0, 0, TAU); c.fillStyle = '#3a2618'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.3; c.stroke(); }
-  c.save(); c.beginPath(); c.rect(-140, -110, 280, 114); c.clip();
-  for (let i = eaten; i < 2; i++) {                                  // the first looks out at the second click; both come up at the third
-    const k = digs === 2 && i === 0 ? .3 : ss(i * .25, .7 + i * .25, up); if (k <= 0) continue; const way = i ? 1 : -1; let d = '';
-    for (let j = 0; j <= 10; j++) { const u = j * 3 * k; d += `${j ? 'L' : 'M'}${(hole + way * (3 + u * .45) + Math.sin(u * .32 - now * 7 + i * 2) * 2.6 * Math.min(1, u / 8)).toFixed(1)} ${(5 - u * .95 + u * u * .012 + Math.cos(now * 5 + i) * .8).toFixed(1)}`; } worm(d, 4);
+function putCherry(item,x,y,scale=1,angle=0){
+  const b=item.button;
+  b.style.transform=`translate(${x-20}px,${y-22}px) rotate(${angle}rad)`;
+  b.style.setProperty('--fruit-size',Math.max(.72,branch)*scale);
+}
+function restCherry(item){
+  putCherry(item,root[0]+item.x*branch,root[1]+item.y*branch);
+}
+function feed(){
+  const {item,start}=fruit,age=now-start;
+  const x=root[0]+item.landing*branch,y=root[1]-6*branch;
+  const drop=Math.min(1,age/.6);
+  const bounce=Math.max(0,1-(age-.6)/.5);
+  const lift=age<.6?0:Math.abs(Math.sin((age-.6)*13))*17*bounce;
+  putCherry(item,mix(root[0]+item.x*branch,x,drop),mix(root[1]+item.y*branch,y,drop*drop)-lift*branch,1,drop*.6);
+  if(state==='sit' && age>=1.08){
+    spot=[spot[0],spot[1]-24*size];off=0;hop=null;turn('dive');
   }
-  c.restore();
-  for (const p of crumbs) { p[3] += 420 * dt; p[0] += p[2] * dt; p[1] += p[3] * dt; p[5] += dt; disc(p[0], p[1], p[4], '#8a6742', INK, .8); } crumbs = crumbs.filter(p => p[1] < 12 && p[5] < 2);
+  return [x-31*size,y-26*size];
 }
 const curve = (a, b, d, t) => [0, 1].map(i => (1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * d[i]);
 
 function step(dt) {
-  now += dt; ground(dt); const t = now - since, old = [...spot]; let beat = now * 15, held = false, tilt = 0, note = 0, air = false, lean = 0, dangle = 0; const vx0 = step.vx || 0; jaw = 0;
-  if (state === 'sit' && digs === 3 && eaten < 2 && now - since3 > 1.1) { spot = [spot[0], spot[1] - 24 * size]; off = 0; hop = null; turn('dive'); }
-  const meal = [root[0] + hole * branch - 30 * size, root[1] - 34 * branch];          // hovering beside the hole, beak above it
+  now += dt; const meal=fruit?feed():null; const t = now - since, old = [...spot]; let beat = now * 15, held = false, tilt = 0, note = 0, air = false, lean = 0; const vx0 = step.vx || 0; jaw = 0;
   if (state === 'sit') {
-    const body = [nest[0] + off * branch, nest[1] + 10 * size - 38 * size], far = mouse ? Math.hypot(mouse[0] - body[0], (mouse[1] - body[1]) * .85) : 1e3; rest -= dt; if (far < 46 * size) hush();
+    const body = [nest[0] + off * branch, nest[1] + 10 * size - 38 * size], far = mouse ? Math.hypot(mouse[0] - body[0], (mouse[1] - body[1]) * .85) : 1e3; rest -= dt;
     if (!hop && rest <= 0) {                                         // the branch runs from about -28 to +30 around the owl's place
       const to = far < 46 * size ? (off ? -Math.sign(off) * 27 : mouse[0] < body[0] ? 27 : -27) : 0;
       away = far < 84 * size ? 0 : away + dt;
@@ -160,10 +170,14 @@ function step(dt) {
   } else if (state === 'away') {                                     // off with the letter
     held = true; const end = [W + 110, Math.max(60, H * .2)], d = Math.max(1.5, (W - from[0]) / 420), k = t / d; spot = curve(from, [mix(from[0], W, .3), from[1] - 10], end, k * k * (1.6 - .6 * k)); if (k >= 1) turn('gone');
   } else if (state === 'gone') { if (t > 1.4) { spot = [W + 110, H * .34]; turn('home'); } }
-  else if (state === 'dive') {                                       // down to the worms
+  else if (state === 'dive') {                                       // down to the cherry
     const k1 = Math.min(1, t / .9); spot = curve(from, [from[0] - 70 * size, mix(from[1], meal[1], .3)], meal, ss(0, 1, k1)); flip = vx0 < -40 ? -1 : 1; if (k1 >= 1) turn('eat');
-  } else if (state === 'eat') {                                      // one, then the other: dip, pull it up, swallow
-    const n = Math.floor(t / .95), q = t - n * .95, dip = ss(0, .2, q) * (1 - ss(.24, .45, q)); flip = 1; spot = [meal[0] + (n ? 5 : -3) * size, meal[1] + dip * 19 * branch]; jaw = q < .22 ? ss(0, .18, q) : q < .8 ? .25 + .25 * Math.abs(Math.sin(q * 16)) : 0; if (q > .22 && eaten <= n && n < 2) eaten = n + 1; dangle = q > .22 && q < .85 ? 1 - ss(.45, .85, q) : 0; if (n >= 2) { side = -1; dangle = jaw = 0; turn('back'); }
+  } else if (state === 'eat') {
+    const dip=ss(0,.27,t)*(1-ss(.32,.65,t));
+    flip=1; spot=[meal[0],meal[1]+dip*20*size];
+    jaw=t<.3?ss(0,.2,t):t<.9?.25+.3*Math.abs(Math.sin(t*15)):0;
+    if(t>=.26)putCherry(fruit.item,spot[0]+32*size,spot[1]+6*size,1-ss(.48,.9,t),-.35);
+    if(t>=1.1){fruit.eaten=true;side=-1;turn('back')}
   } else if (state === 'lunge') {                                      // straight at the cursor, beak open
     const k1 = Math.min(1, t / .2), end = [bite[0] - 30 * side * size, bite[1] + 9 * size]; spot = [0, 1].map(i => mix(from[i], end[i], k1 * k1)); jaw = k1; flip = side; if (k1 >= 1) { turn('nip'); const w = document.querySelector('#wand svg'); w?.animate?.([0, -9, 8, -8, 7, -4, 0].map((r, i) => ({ rotate: `${r}deg`, translate: `${i % 2 ? 3 : -2}px ${i % 2 ? -2 : 2}px` })), { duration: 520 }); }
   } else if (state === 'nip') {                                      // two sharp bites
@@ -171,20 +185,27 @@ function step(dt) {
   } else if (state === 'over') {                                     // up and over the cursor, down on its far side
     const far2 = Math.max(40 * size, Math.min(W - 40 * size, bite[0] + 92 * side * size)), k1 = Math.min(1, t / .62); spot = curve(from, [bite[0], bite[1] - 190 * size], [far2, bite[1] - 20 * size], ss(0, 1, k1)); flip = side; if (k1 >= 1) turn('back');
   } else if (state === 'back') {                                     // round again and home to the branch
-    const end = [nest[0], nest[1] - 24 * size], k1 = Math.min(1, t / .95); spot = curve(from, [from[0] + 60 * side * size, Math.min(from[1], end[1]) - 130 * size], end, ss(0, 1, k1)); if (k1 >= 1) { state = 'sit'; since = now; off = 0; rest = .9; spot = [...nest]; if (near) call(near); }
-  } else if (state === 'home') { const d = Math.max(1.7, (W - nest[0]) / 400), end = [nest[0], nest[1] - 24 * size], k = Math.min(1, t / d); spot = curve([W + 110, H * .34], [mix(nest[0], W, .3), nest[1] - 90 * size], end, 1 - (1 - k) ** 1.7); if (k >= 1) { state = 'sit'; since = now; if (near) call(near); } }
+    const end = [nest[0], nest[1] - 24 * size], k1 = Math.min(1, t / .95); spot = curve(from, [from[0] + 60 * side * size, Math.min(from[1], end[1]) - 130 * size], end, ss(0, 1, k1)); if (k1 >= 1) { state = 'sit'; since = now; off = 0; rest = .9; spot = [...nest]; if (near && !fruit) call(near); }
+  } else if (state === 'home') { const d = Math.max(1.7, (W - nest[0]) / 400), end = [nest[0], nest[1] - 24 * size], k = Math.min(1, t / d); spot = curve([W + 110, H * .34], [mix(nest[0], W, .3), nest[1] - 90 * size], end, 1 - (1 - k) ** 1.7); if (k >= 1) { state = 'sit'; since = now; if (near && !fruit) call(near); } }
   if (state === 'gone') { bird.style.visibility = post.style.visibility = 'hidden'; return; }
   bird.style.visibility = 'visible'; const vx = step.vx = (spot[0] - old[0]) / (dt || 1), vy = (spot[1] - old[1]) / (dt || 1);
   if (state === 'sit') { if (!air) flip = 1; } else if (state === 'home') flip = -1; else if (state === 'back') flip = vx > 0 ? 1 : -1; else if (state === 'go' || state === 'drop' || state === 'away') flip = state === 'go' && vx < -30 ? -1 : 1;
   tilt = state === 'eat' ? .3 : state === 'lunge' || state === 'nip' ? .12 : state === 'drop' ? -.28 : Math.max(-.4, Math.min(.3, vy / 900));
   bird.style.transform = `translate(${spot[0] - BOX / 2}px,${spot[1] - BOX / 2}px)`; open(bird, BOX, BOX, BOX / 2, BOX / 2, size);
   if (state === 'sit' && !air) { c.rotate(lean); sitting(now, eye); } else { c.scale(flip, 1); c.rotate(tilt); c.translate(0, Math.sin(beat) * -2.5); flying(beat, held, -tilt + Math.sin(now * 5) * .1); }
-  if (dangle > 0) { c.setTransform(1, 0, 0, 1, 0, 0); const d = bird.width / BOX * size, L = 24 * dangle; c.setTransform(d, 0, 0, d, bird.width / 2 + 32 * d, bird.width / 2 + 9 * d); let p = ''; for (let j = 0; j <= 8; j++) { const u = j / 8 * L; p += `${j ? 'L' : 'M'}${(Math.sin(u * .3 - now * 14) * 3 * Math.min(1, u / 8)).toFixed(1)} ${u.toFixed(1)}`; } worm(p, 4); }
+  if(fruit?.eaten && state==='back') {
+    const f=fruit.item;
+    putCherry(f,root[0]+f.x*branch,root[1]+f.y*branch,ss(.35,.93,now-since));
+  }
+  if(fruit?.eaten && state==='sit') {
+    restCherry(fruit.item);fruit=null;
+    cherries.forEach(f=>f.button.removeAttribute('aria-disabled'));
+  }
   if (state === 'nip') { const r = t % .262 / .262; c.setTransform(1, 0, 0, 1, 0, 0); const d = bird.width / BOX, q = (BOX / 2 + (bite[0] - spot[0])) * d, v = (BOX / 2 + (bite[1] - spot[1])) * d; c.globalAlpha = 1 - r; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, u = (8 + r * 8) * size * d, e = (13 + r * 10) * size * d; c.beginPath(); c.moveTo(q + Math.cos(a) * u, v + Math.sin(a) * u); c.lineTo(q + Math.cos(a) * e, v + Math.sin(a) * e); c.strokeStyle = RUST; c.lineWidth = 2 * d; c.stroke(); } c.globalAlpha = 1; }
   if (note > 0 && goal) { const [x, y] = target(); post.style.visibility = 'visible'; post.style.transform = `translate(${x - 30}px,${y - 25}px)`; open(post, 60, 50, 30, 25, size * note * (1 + .18 * Math.sin(Math.PI * note))); c.rotate((1 - note) * -.5); letter(); } else post.style.visibility = 'hidden';
 }
 place(); step(0); addEventListener('resize', () => { place(); step(0); }); document.fonts?.ready.then(() => { place(); step(0); });
-window.owl = { step, get root() { return [...root, branch]; }, get digs() { return [digs, eaten]; }, get state() { return state; }, get off() { return off; }, get spot() { return [...spot]; }, get nest() { return [...nest]; }, size: () => size };                // for checking a single moment
-animateOwl(step);
+window.owl = { step, get root() { return [...root, branch]; }, get feeding() {return !!fruit;}, get state() { return state; }, get off() { return off; }, get spot() { return [...spot]; }, get nest() { return [...nest]; }, size: () => size };                // for checking a single moment
+const wakeOwl=animateOwl(step,()=>!!fruit);
 }
 }
